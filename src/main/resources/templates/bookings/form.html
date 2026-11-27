@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(title=${bookingId == null ? 'Новая бронь' : 'Редактирование брони'})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div class="card mx-auto" style="max-width: 720px;">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-4" th:text="${bookingId == null} ? 'Новая бронь номера' : 'Редактирование брони №' + ${bookingId}">Бронь</h1>
+            <form th:action="${bookingId == null} ? @{/bookings} : @{/bookings/{id}(id=${bookingId})}"
+                  th:object="${form}" method="post" novalidate>
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2">
+                    <div th:each="err : ${#fields.globalErrors()}" th:text="${err}">Ошибка</div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-12" th:if="${isStaff}">
+                        <label for="userId" class="form-label">Гость *</label>
+                        <select id="userId" th:field="*{userId}" class="form-select"
+                                th:classappend="${#fields.hasErrors('userId')} ? 'is-invalid'">
+                            <option value="">- выберите гостя -</option>
+                            <option th:each="g : ${guests}" th:value="${g.id}"
+                                    th:text="${g.fullName} + ' (' + ${g.username} + ')'">Гость</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{userId}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label for="roomId" class="form-label">Номер *</label>
+                        <select id="roomId" th:field="*{roomId}" class="form-select"
+                                th:classappend="${#fields.hasErrors('roomId')} ? 'is-invalid'">
+                            <option value="">- выберите номер -</option>
+                            <option th:each="r : ${rooms}" th:value="${r.id}"
+                                    th:text="'№ ' + ${r.number} + ' · ' + ${r.category.title} + ' · ' + ${r.capacityText} + ' · ' + ${#numbers.formatDecimal(r.pricePerNight, 1, 'WHITESPACE', 0, 'COMMA')} + ' ₽/сутки'">Номер</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{roomId}"></div>
+                        <div class="form-text">Свободные на нужные даты номера удобно искать в <a th:href="@{/rooms}">каталоге</a>.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="checkIn" class="form-label">Дата заезда *</label>
+                        <input type="date" id="checkIn" th:field="*{checkIn}" class="form-control"
+                               data-min-today data-date-to="checkOut" data-nights="nightsHint" th:max="${maxCheckIn}"
+                               th:classappend="${#fields.hasErrors('checkIn')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{checkIn}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="checkOut" class="form-label">Дата выезда *</label>
+                        <input type="date" id="checkOut" th:field="*{checkOut}" class="form-control" data-min-today
+                               th:max="${maxCheckOut}"
+                               th:classappend="${#fields.hasErrors('checkOut')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{checkOut}"></div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-text" id="nightsHint">Выберите дату заезда - дата выезда подставится сама
+                            (на следующий день), её можно изменить.</div>
+                        <div class="form-text">Бронировать можно не дальше чем на 1 год вперёд, срок проживания - до 60 суток.</div>
+                    </div>
+                    <div class="col-md-6" th:if="${isStaff and bookingId != null}">
+                        <label for="status" class="form-label">Статус</label>
+                        <select id="status" th:field="*{status}" class="form-select">
+                            <option th:each="s : ${statuses}" th:unless="${confirmed and s.name() == 'NEW'}"
+                                    th:value="${s}" th:text="${s.title}">Новая</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"
+                            th:text="${bookingId == null} ? 'Забронировать' : 'Сохранить'">Сохранить</button>
+                    <a th:href="@{/bookings}" class="btn btn-outline-secondary">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

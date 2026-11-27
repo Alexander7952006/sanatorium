@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Статистика')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <h1 class="h3 mb-3">Статистика</h1>
+
+    <!-- Ключевые показатели -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="card h-100"><div class="card-body">
+                <div class="stat-value" th:text="${stats.totalUsers()}">0</div>
+                <div class="stat-label">Пользователей системы</div>
+                <div class="small text-muted mt-1"
+                     th:text="'отдыхающих ' + ${stats.guests()} + ', сотрудников ' + ${stats.staff()} + ', администраторов ' +${stats.admins()}">разбивка</div>
+            </div></div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card h-100"><div class="card-body">
+                <div class="stat-value"
+                     th:text="${stats.avgConfirmHours() != null} ? ${#numbers.formatDecimal(stats.avgConfirmHours(), 1, 1, 'COMMA')} + ' ч' : 'нет данных'">0</div>
+                <div class="stat-label">Среднее время ожидания подтверждения брони</div>
+            </div></div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card h-100"><div class="card-body">
+                <div class="stat-value"
+                     th:text="${stats.avgAppointmentLeadDays() != null} ? ${#numbers.formatDecimal(stats.avgAppointmentLeadDays(), 1, 1, 'COMMA')} + ' сут' : 'нет данных'">0</div>
+                <div class="stat-label">Среднее время ожидания процедуры с момента записи</div>
+            </div></div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card h-100"><div class="card-body">
+                <div class="stat-value" th:text="${stats.activeStays()}">0</div>
+                <div class="stat-label">Проживают сегодня</div>
+                <div class="small text-muted mt-1" th:text="'из ' + ${stats.rooms()} + ' номеров'">из</div>
+            </div></div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card h-100"><div class="card-body">
+                <div class="stat-value" th:text="${stats.bookingsTotal()}">0</div>
+                <div class="stat-label">Всего броней</div>
+                <div class="small text-muted mt-1" th:text="'ожидают подтверждения: ' + ${stats.bookingsNew()}">новые</div>
+            </div></div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card h-100"><div class="card-body">
+                <div class="stat-value" th:text="${stats.appointmentsTotal()}">0</div>
+                <div class="stat-label">Всего записей на процедуры</div>
+                <div class="small text-muted mt-1" th:text="'запланировано: ' + ${stats.appointmentsScheduled()}">план</div>
+            </div></div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card h-100"><div class="card-body">
+                <div class="stat-value" th:text="${stats.treatments()}">0</div>
+                <div class="stat-label">Процедур в каталоге</div>
+            </div></div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card h-100"><div class="card-body">
+                <div class="stat-value" th:text="${stats.rooms()}">0</div>
+                <div class="stat-label">Номеров в фонде</div>
+            </div></div>
+        </div>
+    </div>
+
+    <!-- Гистограммы -->
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h5">Брони по месяцам (дата оформления, последние 6 месяцев)</h2>
+                <canvas id="bookingsChart" height="140"></canvas>
+            </div></div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h5">Популярные процедуры</h2>
+                <div th:if="${stats.topTreatmentNames().isEmpty()}" class="text-muted">Нет данных</div>
+                <canvas id="treatmentsChart" height="360" th:unless="${stats.topTreatmentNames().isEmpty()}"></canvas>
+            </div></div>
+        </div>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/webjars/chart.js/4.4.1/dist/chart.umd.js}"></script>
+<script th:inline="javascript">
+    const monthLabels = /*[[${stats.monthLabels()}]]*/ [];
+    const monthCounts = /*[[${stats.monthCounts()}]]*/ [];
+    const topNames = /*[[${stats.topTreatmentNames()}]]*/ [];
+    const topCounts = /*[[${stats.topTreatmentCounts()}]]*/ [];
+
+    new Chart(document.getElementById('bookingsChart'), {
+        type: 'bar',
+        data: {
+            labels: monthLabels,
+            datasets: [{label: 'Броней', data: monthCounts, backgroundColor: '#127ca1', borderRadius: 4}]
+        },
+        options: {
+            plugins: {legend: {display: false}},
+            scales: {y: {beginAtZero: true, ticks: {precision: 0}}}
+        }
+    });
+
+    /** Длинная подпись разбивается на строки по словам (Chart.js принимает подпись как массив строк). */
+    function wrapLabel(text, maxLength) {
+        const lines = [];
+        let line = '';
+        text.split(' ').forEach(function (word) {
+            if (line && (line + ' ' + word).length > maxLength) {
+                lines.push(line);
+                line = word;
+            } else {
+                line = line ? line + ' ' + word : word;
+            }
+        });
+        if (line) {
+            lines.push(line);
+        }
+        return lines;
+    }
+
+    const tc = document.getElementById('treatmentsChart');
+    if (tc) {
+        new Chart(tc, {
+            type: 'bar',
+            data: {
+                labels: topNames.map(function (name) { return wrapLabel(name, 16); }),
+                datasets: [{label: 'Записей', data: topCounts, backgroundColor: '#2fa36b', borderRadius: 4}]
+            },
+            options: {
+                indexAxis: 'y',
+                plugins: {
+                    legend: {display: false},
+                    // В подсказке - полное название в одну строку
+                    tooltip: {callbacks: {title: function (items) { return topNames[items[0].dataIndex]; }}}
+                },
+                scales: {x: {beginAtZero: true, ticks: {precision: 0}}}
+            }
+        });
+    }
+</script>
+</body>
+</html>

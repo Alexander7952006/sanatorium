@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Вход')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container">
+    <div class="card auth-card">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-1 text-center">Вход в систему</h1>
+            <p class="text-muted text-center small mb-4">Информационно-справочная система санатория</p>
+
+            <div th:if="${param.error}" class="alert alert-danger py-2">
+                Неверный логин или пароль. Проверьте раскладку клавиатуры и Caps Lock.
+            </div>
+            <div th:if="${param.logout}" class="alert alert-success py-2">Вы вышли из системы.</div>
+            <div th:if="${param.expired}" class="alert alert-warning py-2">Страница устарела, войдите ещё раз.</div>
+            <div th:if="${param.deleted}" class="alert alert-warning py-2">Ваша учётная запись удалена.</div>
+            <div th:if="${param.roleChanged}" class="alert alert-warning py-2">Ваша роль изменена, войдите заново.</div>
+
+            <form th:action="@{/login}" method="post" novalidate>
+                <div class="mb-3">
+                    <label for="username" class="form-label">Логин</label>
+                    <input type="text" id="username" name="username" class="form-control" required autofocus
+                           autocomplete="username">
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Пароль</label>
+                    <input type="password" id="password" name="password" class="form-control" required
+                           autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Войти</button>
+            </form>
+            <p class="text-center mt-3 mb-0 small">
+                Нет учётной записи? <a th:href="@{/register}">Зарегистрироваться</a>
+            </p>
+            <hr>
+            <p class="small text-muted mb-1">Демо-доступ (логин / пароль):</p>
+            <ul class="list-unstyled small text-muted mb-0 demo-access">
+                <li><code>admin / admin123</code> - администратор</li>
+                <li><code>staff / staff123</code> - сотрудник</li>
+                <li><code>guest / guest123</code> - отдыхающий</li>
+            </ul>
+        </div>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

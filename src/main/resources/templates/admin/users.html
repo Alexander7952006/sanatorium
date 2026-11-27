@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Пользователи')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h1 class="h3 mb-1">Управление пользователями</h1>
+            <p class="text-muted small mb-0">Раздел доступен только администратору: персонал, смена ролей и удаление учётных записей.
+                Отдыхающие регистрируются сами или в разделе «Гости», их роль не меняется.</p>
+        </div>
+        <a th:href="@{/admin/users/new}" class="btn btn-primary text-nowrap">+ Добавить сотрудника</a>
+    </div>
+
+    <form class="card mb-3" method="get" th:action="@{/admin/users}">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1" for="role">Роль</label>
+                <select class="form-select form-select-sm" id="role" name="role">
+                    <option value="">Любая</option>
+                    <option th:each="r : ${roles}" th:value="${r}" th:text="${r.title}" th:selected="${r == role}">роль</option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small mb-1" for="q">ФИО, логин или телефон</label>
+                <input type="text" class="form-control form-control-sm" id="q" name="q" maxlength="100" th:value="${q}">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary">Найти</button>
+                <a th:href="@{/admin/users}" class="btn btn-sm btn-outline-secondary">Сброс</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="card-body">
+            <th:block th:if="${page.empty}"><div th:replace="~{fragments/layout :: empty}"></div></th:block>
+            <div class="table-responsive" th:unless="${page.empty}">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th th:replace="~{fragments/layout :: sortTh('id', 'ID')}"></th>
+                        <th th:replace="~{fragments/layout :: sortTh('username', 'Логин')}"></th>
+                        <th th:replace="~{fragments/layout :: sortTh('fullName', 'ФИО')}"></th>
+                        <th>Телефон</th>
+                        <th th:replace="~{fragments/layout :: sortTh('role', 'Роль')}"></th>
+                        <th th:replace="~{fragments/layout :: sortTh('created', 'Создан')}"></th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="u : ${page.content}">
+                        <td th:text="${u.id}">1</td>
+                        <td th:text="${u.username}">login</td>
+                        <td th:text="${u.fullName}">ФИО</td>
+                        <td class="text-nowrap" th:text="${u.phone} ?: '-'">телефон</td>
+                        <td>
+                            <span th:if="${u.role.name() == 'GUEST'}" th:text="${u.role.title}">Отдыхающий</span>
+                            <form th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post" class="d-flex gap-1"
+                                  th:if="${u.role.staff and u.username != #authentication.name}">
+                                <select name="role" class="form-select form-select-sm" style="width: auto;">
+                                    <option th:each="r : ${staffRoles}" th:value="${r}" th:text="${r.title}"
+                                            th:selected="${r == u.role}">роль</option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">OK</button>
+                            </form>
+                            <span th:if="${u.username == #authentication.name}">
+                                <span th:text="${u.role.title}">роль</span> <span class="text-muted small">(это вы)</span>
+                            </span>
+                        </td>
+                        <td th:text="${#temporals.format(u.createdAt, 'dd.MM.yyyy')}">дата</td>
+                        <td class="text-end">
+                            <form th:unless="${u.username == #authentication.name}"
+                                  th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="post" class="d-inline"
+                                  th:attr="data-confirm='Удалить пользователя ' + ${u.username} + ' вместе с его бронями и записями?'">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:replace="~{fragments/layout :: pagination(${page})}"></div>
+        </div>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

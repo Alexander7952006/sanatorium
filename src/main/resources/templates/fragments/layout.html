@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<!-- ===== <head>: подключение стилей ===== -->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' - Санаторий «Морской бриз»'">Санаторий</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+
+<!-- ===== Главное меню (пункты зависят от роли) ===== -->
+<nav th:fragment="navbar" class="navbar navbar-expand-xl navbar-dark bg-primary-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-semibold" th:href="@{/}">🌊 Морской бриз</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu"
+                aria-controls="mainMenu" aria-expanded="false" aria-label="Меню">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainMenu">
+            <ul class="navbar-nav me-auto" sec:authorize="isAuthenticated()">
+                <li class="nav-item"><a class="nav-link" th:href="@{/}">Главная</a></li>
+                <li class="nav-item"><a class="nav-link" th:href="@{/rooms}">Номера</a></li>
+                <li class="nav-item"><a class="nav-link" th:href="@{/treatments}">Процедуры</a></li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/bookings}" th:text="${isStaff} ? 'Брони' : 'Мои брони'">Брони</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/appointments}" th:text="${isStaff} ? 'Записи' : 'Мои записи'">Записи</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('STAFF','ADMIN')">
+                    <a class="nav-link" th:href="@{/guests}">Гости</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin/users}">Пользователи</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/stats}">Статистика</a>
+                </li>
+                <li class="nav-item"><a class="nav-link" th:href="@{/about}">Об авторе</a></li>
+            </ul>
+            <ul class="navbar-nav ms-auto" sec:authorize="!isAuthenticated()">
+                <li class="nav-item"><a class="nav-link" th:href="@{/login}">Вход</a></li>
+                <li class="nav-item"><a class="nav-link" th:href="@{/register}">Регистрация</a></li>
+            </ul>
+            <div class="d-flex flex-wrap align-items-center gap-2 py-2 py-xl-0" sec:authorize="isAuthenticated()">
+                <a class="text-white text-decoration-none small" th:href="@{/profile}" title="Мой профиль">
+                    👤 <span sec:authentication="name">user</span>
+                    <span class="badge bg-light text-dark ms-1"
+                          th:text="${isAdmin} ? 'Администратор' : (${isStaff} ? 'Сотрудник' : 'Отдыхающий')">роль</span>
+                </a>
+                <form th:action="@{/logout}" method="post" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-light">Выйти</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- ===== Всплывающие уведомления (успех / ошибка) ===== -->
+<div th:fragment="flash" class="toast-container position-fixed top-0 end-0 p-3">
+    <div th:if="${successMessage}" class="toast align-items-center text-bg-success border-0" role="alert"
+         aria-live="assertive" aria-atomic="true" data-bs-delay="5000">
+        <div class="d-flex">
+            <div class="toast-body" th:text="${successMessage}">Готово</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                    aria-label="Закрыть"></button>
+        </div>
+    </div>
+    <div th:if="${errorMessage}" class="toast align-items-center text-bg-danger border-0" role="alert"
+         aria-live="assertive" aria-atomic="true" data-bs-delay="9000">
+        <div class="d-flex">
+            <div class="toast-body" th:text="${errorMessage}">Ошибка</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                    aria-label="Закрыть"></button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Подвал и скрипты ===== -->
+<th:block th:fragment="scripts">
+    <footer class="footer text-center text-muted small py-3 mt-5 border-top">
+        Информационно-справочная система санаторно-курортного комплекса · <a th:href="@{/about}">Об авторе</a>
+    </footer>
+    <script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/app.js}"></script>
+</th:block>
+
+<!-- ===== Заголовок столбца с сортировкой ===== -->
+<th th:fragment="sortTh(field, label)">
+    <a class="sort-link" th:href="${@urls.sort(field)}"><span th:text="${label}">Столбец</span><span
+            th:text="${@urls.sortIcon(field)}"></span></a>
+</th>
+
+<!-- ===== Пагинация ===== -->
+<div th:fragment="pagination(page)" class="d-flex flex-wrap justify-content-between align-items-center mt-3">
+    <div class="text-muted small" th:text="'Найдено записей: ' + ${page.totalElements}">Найдено</div>
+    <nav th:if="${page.totalPages > 1}" aria-label="Страницы">
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+                <a class="page-link" th:href="${@urls.page(page.number - 1)}">«</a>
+            </li>
+            <li class="page-item"
+                th:each="i : ${#numbers.sequence(page.number > 3 ? page.number - 3 : 0, page.number + 3 < page.totalPages - 1 ? page.number + 3 : page.totalPages - 1)}"
+                th:classappend="${i == page.number} ? 'active'">
+                <a class="page-link" th:href="${@urls.page(i)}" th:text="${i + 1}">1</a>
+            </li>
+            <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+                <a class="page-link" th:href="${@urls.page(page.number + 1)}">»</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+
+<!-- ===== Сообщение при пустой выборке ===== -->
+<div th:fragment="empty" class="alert alert-info mb-0">
+    Ничего не найдено. Измените условия поиска или <a href="?" class="alert-link">сбросьте фильтры</a>.
+</div>
+
+</body>
+</html>

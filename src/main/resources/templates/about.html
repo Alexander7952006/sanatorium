@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Об авторе')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div class="card mx-auto" style="max-width: 760px;">
+        <div class="card-body p-4">
+            <h1 class="h3 mb-4">Об авторе</h1>
+            <!-- TODO: заполнить даты начала и завершения работ -->
+            <dl class="row mb-0">
+                <dt class="col-sm-4">ФИО</dt>
+                <dd class="col-sm-8">Третьяк Александр Олегович</dd>
+
+                <dt class="col-sm-4">Группа</dt>
+                <dd class="col-sm-8">ТРПО24-3</dd>
+
+                <dt class="col-sm-4">Учебное заведение</dt>
+                <dd class="col-sm-8">Финансовый университет при Правительстве Российской Федерации</dd>
+
+                <dt class="col-sm-4">Контакты</dt>
+                <dd class="col-sm-8"><a href="mailto:tretyakalexander2006@gmail.com">tretyakalexander2006@gmail.com</a></dd>
+
+                <dt class="col-sm-4">Тема курсовой работы</dt>
+                <dd class="col-sm-8">«Информационно-справочная система санаторно-курортного комплекса»</dd>
+
+                <dt class="col-sm-4">Дисциплина</dt>
+                <dd class="col-sm-8">Современные технологии программирования</dd>
+
+                <dt class="col-sm-4">Опыт работы с технологиями</dt>
+                <dd class="col-sm-8">
+                    <ul class="mb-0 ps-3">
+                        <li>Java 17, объектно-ориентированное программирование;</li>
+                        <li>Spring Boot, Spring MVC - серверная часть и маршрутизация запросов;</li>
+                        <li>Spring Data JPA и Hibernate - работа с базой данных через ORM;</li>
+                        <li>PostgreSQL - реляционная СУБД, Flyway - миграции базы данных;</li>
+                        <li>Spring Security - аутентификация, роли, шифрование паролей BCrypt;</li>
+                        <li>Thymeleaf, HTML, CSS, Bootstrap 5, Chart.js - веб-интерфейс;</li>
+                        <li>JUnit 5, Spring Boot Test, JaCoCo - автоматические тесты и покрытие кода;</li>
+                        <li>Maven, IntelliJ IDEA - сборка и разработка.</li>
+                    </ul>
+                </dd>
+
+                <dt class="col-sm-4">Начало работ над проектом</dt>
+                <dd class="col-sm-8">[дд.мм.гггг]</dd>
+
+                <dt class="col-sm-4">Завершение работ</dt>
+                <dd class="col-sm-8">[дд.мм.гггг]</dd>
+            </dl>
+        </div>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

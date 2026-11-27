@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Процедуры')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Лечебные процедуры</h1>
+        <a th:if="${isStaff}" th:href="@{/treatments/new}" class="btn btn-primary">+ Добавить процедуру</a>
+    </div>
+
+    <form class="card mb-3" method="get" th:action="@{/treatments}">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small mb-1" for="name">Название</label>
+                <input type="text" class="form-control form-control-sm" id="name" name="name" maxlength="100" th:value="${name}"
+                       placeholder="например, массаж">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1" for="type">Тип</label>
+                <select class="form-select form-select-sm" id="type" name="type">
+                    <option value="">Любой</option>
+                    <option th:each="t : ${types}" th:value="${t}" th:text="${t}" th:selected="${t == type}">Массаж</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1" for="maxPrice">Цена до, ₽</label>
+                <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="maxPrice"
+                       name="maxPrice" th:value="${maxPrice}">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary">Найти</button>
+                <a th:href="@{/treatments}" class="btn btn-sm btn-outline-secondary">Сброс</a>
+            </div>
+        </div>
+    </form>
+
+    <div th:if="${searchError}" class="alert alert-warning" th:text="${searchError}">Ошибка поиска</div>
+
+    <div class="card">
+        <div class="card-body">
+            <th:block th:if="${page.empty and searchError == null}"><div th:replace="~{fragments/layout :: empty}"></div></th:block>
+            <div class="table-responsive" th:unless="${page.empty}">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th th:replace="~{fragments/layout :: sortTh('name', 'Название')}"></th>
+                        <th th:replace="~{fragments/layout :: sortTh('type', 'Тип')}"></th>
+                        <th th:replace="~{fragments/layout :: sortTh('duration', 'Длительность')}"></th>
+                        <th th:replace="~{fragments/layout :: sortTh('price', 'Цена, ₽')}"></th>
+                        <th>Противопоказания</th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="t : ${page.content}">
+                        <td class="fw-semibold" th:text="${t.name}">Массаж</td>
+                        <td th:text="${t.type}">Массаж</td>
+                        <td th:text="${t.durationMinutes} + ' мин'">30 мин</td>
+                        <td th:text="${#numbers.formatDecimal(t.price, 1, 'WHITESPACE', 2, 'COMMA')}">1500</td>
+                        <td class="small text-muted" th:text="${t.contraindications}">-</td>
+                        <td class="text-end text-nowrap actions">
+                            <a class="btn btn-sm btn-success" th:href="@{/appointments/new(treatmentId=${t.id})}"
+                               th:text="${isStaff} ? 'Записать гостя' : 'Записаться'">Записаться</a>
+                            <th:block th:if="${isStaff}">
+                                <a class="btn btn-sm btn-outline-primary" th:href="@{/treatments/{id}/edit(id=${t.id})}">Изменить</a>
+                                <form th:action="@{/treatments/{id}/delete(id=${t.id})}" method="post"
+                                      th:with="cnt=${cancelledAppointments.get(t.id)}"
+                                      th:attr="data-confirm='Удалить процедуру «' + ${t.name} + '»?' + (${cnt != null} ? ' Вместе с ней будут удалены отменённые записи: ' + ${cnt} + '.' : '')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                </form>
+                            </th:block>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:replace="~{fragments/layout :: pagination(${page})}"></div>
+        </div>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

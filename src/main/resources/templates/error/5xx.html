@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ошибка сервера')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="card mx-auto text-center" style="max-width: 640px;">
+        <div class="card-body p-5">
+            <div class="error-code" th:text="${status} ?: '500'">500</div>
+            <h1 class="h4 mt-3">Внутренняя ошибка сервера</h1>
+            <p class="text-muted" th:text="${message != null and !#strings.isEmpty(message)} ? ${message} : 'Что-то пошло не так. Мы уже знаем о проблеме.'">Что-то пошло не так. Мы уже знаем о проблеме.</p>
+            <p class="small text-muted mb-4">Попробуйте обновить страницу или повторить действие позже.</p>
+            <a th:href="@{/}" class="btn btn-primary">На главную</a>
+            <a href="javascript:history.back()" class="btn btn-outline-secondary">Назад</a>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

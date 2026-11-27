@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(title=${isStaff ? 'Записи на процедуры' : 'Мои записи'})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0" th:text="${isStaff} ? 'Записи на процедуры' : 'Мои записи на процедуры'">Записи</h1>
+        <a th:href="@{/appointments/new}" class="btn btn-primary">+ Записаться</a>
+    </div>
+
+    <form class="card mb-3" method="get" th:action="@{/appointments}">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-md-2 col-6">
+                <label class="form-label small mb-1" for="status">Статус</label>
+                <select class="form-select form-select-sm" id="status" name="status">
+                    <option value="">Любой</option>
+                    <option th:each="s : ${stages}" th:value="${s}" th:text="${s.title}"
+                            th:selected="${s == status}">Запланирована</option>
+                </select>
+            </div>
+            <div class="col-md-3 col-6" th:if="${isStaff}">
+                <label class="form-label small mb-1" for="guest">ФИО гостя</label>
+                <input type="text" class="form-control form-control-sm" id="guest" name="guest" maxlength="100" th:value="${guest}">
+            </div>
+            <div class="col-md-3 col-6">
+                <label class="form-label small mb-1" for="treatmentId">Процедура</label>
+                <select class="form-select form-select-sm" id="treatmentId" name="treatmentId">
+                    <option value="">Любая</option>
+                    <option th:each="t : ${treatments}" th:value="${t.id}" th:text="${t.name}"
+                            th:selected="${t.id == treatmentId}">Массаж</option>
+                </select>
+            </div>
+            <div class="col-md-2 col-6">
+                <label class="form-label small mb-1" for="date">Дата</label>
+                <input type="date" class="form-control form-control-sm" id="date" name="date" th:value="${date}">
+            </div>
+            <div class="col-md-2 col-6 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary">Найти</button>
+                <a th:href="@{/appointments}" class="btn btn-sm btn-outline-secondary">Сброс</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="card-body">
+            <th:block th:if="${page.empty}"><div th:replace="~{fragments/layout :: empty}"></div></th:block>
+            <div class="table-responsive" th:unless="${page.empty}">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th th:replace="~{fragments/layout :: sortTh('dateTime', 'Дата и время')}"></th>
+                        <th:block th:if="${isStaff}">
+                            <th th:replace="~{fragments/layout :: sortTh('guest', 'Гость')}"></th>
+                        </th:block>
+                        <th th:replace="~{fragments/layout :: sortTh('treatment', 'Процедура')}"></th>
+                        <th>Длительность</th>
+                        <th th:replace="~{fragments/layout :: sortTh('status', 'Статус')}"></th>
+                        <th th:replace="~{fragments/layout :: sortTh('created', 'Записан')}"></th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="a : ${page.content}">
+                        <td class="fw-semibold"
+                            th:text="${#temporals.format(a.dateTime, 'dd.MM.yyyy HH:mm')} + '-' + ${#temporals.format(a.endTime, 'HH:mm')}">дата</td>
+                        <td th:if="${isStaff}">
+                            <div th:text="${a.user.fullName}">ФИО</div>
+                            <div class="small text-muted text-nowrap" th:text="${a.user.username}">логин</div>
+                        </td>
+                        <td>
+                            <div th:text="${a.treatment.name}">Массаж</div>
+                            <div class="small text-muted" th:text="${a.treatment.type}">тип</div>
+                        </td>
+                        <td th:text="${a.durationMinutes} + ' мин'">30 мин</td>
+                        <td th:with="stage=${a.stageAt(#temporals.createNow())}">
+                            <span class="badge" th:classappend="'bg-' + ${stage.badge}" th:text="${stage.title}">статус</span>
+                        </td>
+                        <td class="small" th:text="${#temporals.format(a.createdAt, 'dd.MM.yyyy HH:mm')}">дата</td>
+                        <td class="text-end text-nowrap actions">
+                            <th:block th:if="${isStaff}">
+                                <form th:if="${a.status.name() == 'CANCELLED' and !a.dateTime.isAfter(#temporals.createNow())}"
+                                      th:action="@{/appointments/{id}/done(id=${a.id})}" method="post"
+                                      th:attr="data-confirm='Отметить запись №' + ${a.id} + ' как проведённую?'">
+                                    <button type="submit" class="btn btn-sm btn-success">Проведена</button>
+                                </form>
+                                <a th:unless="${a.status.name() == 'SCHEDULED' and !a.dateTime.isAfter(#temporals.createNow())}"
+                                   class="btn btn-sm btn-outline-primary" th:href="@{/appointments/{id}/edit(id=${a.id})}">Изменить</a>
+                                <form th:if="${a.status.name() == 'SCHEDULED'}" th:action="@{/appointments/{id}/cancel(id=${a.id})}"
+                                      method="post" th:attr="data-confirm='Отменить запись №' + ${a.id} + '?'">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">Отменить</button>
+                                </form>
+                                <form th:action="@{/appointments/{id}/delete(id=${a.id})}" method="post"
+                                      th:attr="data-confirm='Удалить запись №' + ${a.id} + '?'">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                </form>
+                            </th:block>
+                            <th:block th:unless="${isStaff}">
+                                <form th:if="${a.status.name() == 'SCHEDULED' and a.dateTime.isAfter(#temporals.createNow())}"
+                                      th:action="@{/appointments/{id}/cancel(id=${a.id})}" method="post"
+                                      th:attr="data-confirm='Отменить запись на «' + ${a.treatment.name} + '»?'">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Отменить</button>
+                                </form>
+                            </th:block>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:replace="~{fragments/layout :: pagination(${page})}"></div>
+        </div>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(title=${appointmentId == null ? 'Запись на процедуру' : 'Редактирование записи'})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div class="card mx-auto" style="max-width: 720px;">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-4" th:text="${appointmentId == null} ? 'Запись на процедуру' : 'Редактирование записи №' + ${appointmentId}">Запись</h1>
+            <form th:action="${appointmentId == null} ? @{/appointments} : @{/appointments/{id}(id=${appointmentId})}"
+                  th:object="${form}" method="post" novalidate>
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2">
+                    <div th:each="err : ${#fields.globalErrors()}" th:text="${err}">Ошибка</div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-12" th:if="${isStaff}">
+                        <label for="userId" class="form-label">Гость *</label>
+                        <select id="userId" th:field="*{userId}" class="form-select"
+                                th:classappend="${#fields.hasErrors('userId')} ? 'is-invalid'">
+                            <option value="">- выберите гостя -</option>
+                            <option th:each="g : ${guests}" th:value="${g.id}"
+                                    th:text="${g.fullName} + ' (' + ${g.username} + ')'">Гость</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{userId}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label for="treatmentId" class="form-label">Процедура *</label>
+                        <select id="treatmentId" th:field="*{treatmentId}" class="form-select"
+                                th:classappend="${#fields.hasErrors('treatmentId')} ? 'is-invalid'">
+                            <option value="">- выберите процедуру -</option>
+                            <option th:each="t : ${treatments}" th:value="${t.id}"
+                                    th:text="${t.name} + ' · ' + ${t.durationMinutes} + ' мин · ' + ${#numbers.formatDecimal(t.price, 1, 'WHITESPACE', 0, 'COMMA')} + ' ₽'">Процедура</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{treatmentId}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="dateTime" class="form-label">Дата и время *</label>
+                        <input type="datetime-local" id="dateTime" th:field="*{dateTime}" class="form-control" step="900" data-min-now
+                               th:max="${maxDateTime}"
+                               th:classappend="${#fields.hasErrors('dateTime')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{dateTime}"></div>
+                        <div class="form-text">Записаться можно только на дни подтверждённой брони.</div>
+                        <div class="form-text">Процедуры проводятся с 08:00 до 20:00, время - с шагом 15 минут
+                            (:00, :15, :30, :45). Прошедшее время выбрать нельзя.</div>
+                    </div>
+                    <div class="col-md-6" th:if="${isStaff and appointmentId != null}">
+                        <label for="status" class="form-label">Статус</label>
+                        <select id="status" th:field="*{status}" class="form-select">
+                            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.title}">Запланирована</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"
+                            th:text="${appointmentId == null} ? 'Записаться' : 'Сохранить'">Сохранить</button>
+                    <a th:href="@{/appointments}" class="btn btn-outline-secondary">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

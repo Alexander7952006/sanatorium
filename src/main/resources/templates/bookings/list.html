@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(title=${isStaff ? 'Брони' : 'Мои брони'})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0" th:text="${isStaff} ? 'Брони номеров' : 'Мои брони'">Брони</h1>
+        <a th:href="@{/bookings/new}" class="btn btn-primary">+ Новая бронь</a>
+    </div>
+
+    <form class="card mb-3" method="get" th:action="@{/bookings}">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-md-2 col-6">
+                <label class="form-label small mb-1" for="status">Статус</label>
+                <select class="form-select form-select-sm" id="status" name="status">
+                    <option value="">Любой</option>
+                    <option th:each="s : ${stages}" th:value="${s}" th:text="${s.title}"
+                            th:selected="${s == status}">Новая</option>
+                </select>
+            </div>
+            <div class="col-md-3 col-6" th:if="${isStaff}">
+                <label class="form-label small mb-1" for="guest">ФИО гостя</label>
+                <input type="text" class="form-control form-control-sm" id="guest" name="guest" maxlength="100" th:value="${guest}">
+            </div>
+            <div class="col-md-1 col-6">
+                <label class="form-label small mb-1" for="room">Номер</label>
+                <input type="text" class="form-control form-control-sm" id="room" name="room" maxlength="100" th:value="${room}">
+            </div>
+            <div class="col-md-2 col-6">
+                <label class="form-label small mb-1" for="from">Период с</label>
+                <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${from}">
+            </div>
+            <div class="col-md-2 col-6">
+                <label class="form-label small mb-1" for="to">по</label>
+                <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${to}">
+            </div>
+            <div class="col-md-2 col-6 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary">Найти</button>
+                <a th:href="@{/bookings}" class="btn btn-sm btn-outline-secondary">Сброс</a>
+            </div>
+        </div>
+    </form>
+
+    <div th:if="${searchError}" class="alert alert-warning" th:text="${searchError}">Ошибка</div>
+
+    <div class="card">
+        <div class="card-body">
+            <th:block th:if="${page.empty and searchError == null}"><div th:replace="~{fragments/layout :: empty}"></div></th:block>
+            <div class="table-responsive" th:unless="${page.empty}">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th th:replace="~{fragments/layout :: sortTh('id', '№')}"></th>
+                        <th:block th:if="${isStaff}">
+                            <th th:replace="~{fragments/layout :: sortTh('guest', 'Гость')}"></th>
+                        </th:block>
+                        <th th:replace="~{fragments/layout :: sortTh('room', 'Номер')}"></th>
+                        <th th:replace="~{fragments/layout :: sortTh('checkIn', 'Заезд')}"></th>
+                        <th th:replace="~{fragments/layout :: sortTh('checkOut', 'Выезд')}"></th>
+                        <th>Ночей</th>
+                        <th class="text-nowrap">Сумма, ₽</th>
+                        <th th:replace="~{fragments/layout :: sortTh('status', 'Статус')}"></th>
+                        <th th:replace="~{fragments/layout :: sortTh('created', 'Создана')}"></th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="b : ${page.content}">
+                        <td th:text="${b.id}">1</td>
+                        <td th:if="${isStaff}">
+                            <div th:text="${b.user.fullName}">ФИО</div>
+                            <div class="small text-muted text-nowrap" th:text="${b.user.username}">логин</div>
+                            <div class="small text-muted text-nowrap" th:text="${b.user.phone}">телефон</div>
+                        </td>
+                        <td>
+                            <span class="fw-semibold" th:text="${b.room.number}">101</span>
+                            <div class="small text-muted" th:text="${b.room.category.title}">Стандарт</div>
+                        </td>
+                        <td th:text="${#temporals.format(b.checkIn, 'dd.MM.yyyy')}">01.01.2026</td>
+                        <td th:text="${#temporals.format(b.checkOut, 'dd.MM.yyyy')}">05.01.2026</td>
+                        <td th:text="${b.nights}">4</td>
+                        <td class="text-nowrap" th:text="${#numbers.formatDecimal(b.totalPrice, 1, 'WHITESPACE', 2, 'COMMA')}">14000</td>
+                        <td th:with="stage=${b.stageOn(#temporals.createToday())}">
+                            <span class="badge" th:classappend="'bg-' + ${stage.badge}" th:text="${stage.title}">Новая</span>
+                        </td>
+                        <td class="small text-nowrap" th:text="${#temporals.format(b.createdAt, 'dd.MM.yyyy HH:mm')}">дата</td>
+                        <td class="text-end text-nowrap actions">
+                            <th:block th:if="${isStaff}">
+                                <form th:if="${b.status.name() == 'NEW'}" th:action="@{/bookings/{id}/confirm(id=${b.id})}" method="post">
+                                    <button type="submit" class="btn btn-sm btn-success">Подтвердить</button>
+                                </form>
+                                <a th:if="${!b.checkOut.isBefore(#temporals.createToday())}"
+                                   class="btn btn-sm btn-outline-primary" th:href="@{/bookings/{id}/edit(id=${b.id})}">Изменить</a>
+                                <form th:if="${b.status.name() != 'CANCELLED' and !b.checkOut.isBefore(#temporals.createToday())}"
+                                      th:action="@{/bookings/{id}/cancel(id=${b.id})}"
+                                      method="post" th:attr="data-confirm='Отменить бронь №' + ${b.id} + '?'">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">Отменить</button>
+                                </form>
+                                <form th:action="@{/bookings/{id}/delete(id=${b.id})}" method="post"
+                                      th:attr="data-confirm='Удалить бронь №' + ${b.id} + ' без возможности восстановления?'">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                </form>
+                            </th:block>
+                            <th:block th:unless="${isStaff}">
+                                <form th:if="${b.status.name() != 'CANCELLED' and b.checkIn.isAfter(#temporals.createToday())}"
+                                      th:action="@{/bookings/{id}/cancel(id=${b.id})}" method="post"
+                                      th:attr="data-confirm='Отменить бронь №' + ${b.id} + '?'">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Отменить</button>
+                                </form>
+                            </th:block>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:replace="~{fragments/layout :: pagination(${page})}"></div>
+        </div>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
