@@ -21,7 +21,14 @@ public enum AppointmentStage {
         this.badge = badge;
     }
 
-    /** Состояние записи на указанный момент. */
+    /**
+     * Состояние записи на указанный момент.
+     *
+     * @param status хранимый статус записи
+     * @param start  время начала процедуры
+     * @param now    текущий момент
+     * @return «Отменена» для отменённой, иначе «Запланирована» до начала и «Проведена» с момента начала
+     */
     public static AppointmentStage of(AppointmentStatus status, LocalDateTime start, LocalDateTime now) {
         if (status == AppointmentStatus.CANCELLED) {
             return CANCELLED;

@@ -48,7 +48,9 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class AppointmentService {
 
+    /** Начало рабочего дня процедурного отделения. */
     public static final LocalTime WORK_START = LocalTime.of(8, 0);
+    /** Конец рабочего дня: к этому времени процедура должна закончиться. */
     public static final LocalTime WORK_END = LocalTime.of(20, 0);
     /** Шаг времени записи, минут. */
     public static final int STEP_MINUTES = 15;
@@ -63,6 +65,13 @@ public class AppointmentService {
     private final UserService userService;
     private final Clock clock;
 
+    /**
+     * @param appointmentRepository записи на процедуры
+     * @param bookingRepository     брони (проверка дня проживания)
+     * @param treatmentService      процедуры
+     * @param userService           пользователи (проверка роли и блокировка строки гостя)
+     * @param clock                 текущее время
+     */
     public AppointmentService(AppointmentRepository appointmentRepository, BookingRepository bookingRepository,
                               TreatmentService treatmentService, UserService userService, Clock clock) {
         this.appointmentRepository = appointmentRepository;
@@ -72,29 +81,67 @@ public class AppointmentService {
         this.clock = clock;
     }
 
+    /**
+     * @param id номер записи
+     * @return запись
+     * @throws NotFoundException если записи нет
+     */
     public Appointment getById(Long id) {
         return appointmentRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Запись №" + id + " не найдена"));
     }
 
+    /**
+     * Поиск записей для списка с фильтрами.
+     *
+     * @param ownerId     если задан - только записи этого пользователя (режим отдыхающего)
+     * @param stage       состояние: «Запланирована», «Проведена», «Отменена»
+     * @param guest       часть ФИО или логина гостя
+     * @param treatmentId процедура
+     * @param date        день процедуры
+     * @param pageable    страница и сортировка
+     * @return страница записей
+     */
     public Page<Appointment> search(Long ownerId, AppointmentStage stage, String guest, Long treatmentId,
                                     LocalDate date, Pageable pageable) {
         return appointmentRepository.findAll(AppointmentSpecifications.filter(
                 ownerId, stage, LocalDateTime.now(clock), guest, treatmentId, date), pageable);
     }
 
-    /** Все не отменённые записи на указанный день (и прошедшие, и предстоящие) - для главной сотрудника. */
+    /**
+     * Все не отменённые записи на указанный день (и прошедшие, и предстоящие) - для главной сотрудника.
+     *
+     * @param day      день
+     * @param pageable сколько записей и в каком порядке
+     * @return страница записей
+     */
     public Page<Appointment> notCancelledOn(LocalDate day, Pageable pageable) {
         return appointmentRepository.findByStatusAndDateTimeGreaterThanEqualAndDateTimeLessThan(
                 AppointmentStatus.SCHEDULED, day.atStartOfDay(), day.plusDays(1).atStartOfDay(), pageable);
     }
 
-    /** Ближайшие процедуры отдыхающего: запланированные, время начала позже текущего момента. */
+    /**
+     * Ближайшие процедуры отдыхающего: не отменённые, время начала позже текущего момента.
+     *
+     * @param userId   id гостя
+     * @param pageable сколько записей и в каком порядке
+     * @return страница записей
+     */
     public Page<Appointment> upcomingFor(Long userId, Pageable pageable) {
         return appointmentRepository.findByUserIdAndStatusAndDateTimeAfter(
                 userId, AppointmentStatus.SCHEDULED, LocalDateTime.now(clock), pageable);
     }
 
+    /**
+     * Новая запись со статусом «Запланирована». Гость записывается на себя, сотрудник выбирает гостя.
+     * Длительность процедуры сохраняется в записи.
+     *
+     * @param form  процедура, дата и время, гость
+     * @param actor текущий пользователь
+     * @param staff сотрудник ли он
+     * @return сохранённая запись
+     * @throws BusinessRuleException если нарушено правило времени, проживания или пересечения
+     */
     @Transactional
     public Appointment create(AppointmentForm form, User actor, boolean staff) {
         User guest = (staff && form.getUserId() != null) ? userService.getGuestById(form.getUserId()) : actor;
@@ -121,6 +168,11 @@ public class AppointmentService {
      * Прошедшую (проведённую) запись изменить нельзя - только отменить. Итоговая «Запланирована» - только
      * на будущее время; остальные правила (08:00-20:00, шаг 15 минут, день проживания, пересечения) проверяются
      * для любого статуса, кроме «Отменена».
+     *
+     * @param id   номер записи
+     * @param form новые гость, процедура, время и статус
+     * @return сохранённая запись
+     * @throws BusinessRuleException если запись уже прошла или нарушено правило
      */
     @Transactional
     public Appointment update(Long id, AppointmentForm form) {
@@ -162,6 +214,10 @@ public class AppointmentService {
      * Возврат в «Проведена» прошедшей записи, которую отменили по ошибке. Запись снова становится
      * не отменённой, и так как её время уже наступило, показывается как «Проведена». Проверяются те же
      * правила, что при записи: в этот день у гостя есть подтверждённая бронь, нет пересечения с другими записями.
+     *
+     * @param id номер записи
+     * @return запись, которая снова не отменена
+     * @throws BusinessRuleException если запись не отменена, её время ещё не наступило или нарушено правило
      */
     @Transactional
     public Appointment markDone(Long id) {
@@ -182,7 +238,10 @@ public class AppointmentService {
         return appointmentRepository.save(a);
     }
 
-    /** Прошедшая запись: не отменена и время процедуры наступило (показывается как «Проведена»). */
+    /**
+     * @param a запись
+     * @return true, если запись прошла: не отменена и время процедуры наступило (показывается как «Проведена»)
+     */
     public boolean isPassed(Appointment a) {
         return a.getStatus() == AppointmentStatus.SCHEDULED && !a.getDateTime().isAfter(LocalDateTime.now(clock));
     }
@@ -195,6 +254,16 @@ public class AppointmentService {
         }
     }
 
+    /**
+     * Отмена записи. Гость отменяет только свою запись и только до её начала, сотрудник - любую
+     * не отменённую, в том числе после её времени (гость не пришёл).
+     *
+     * @param id    номер записи
+     * @param actor текущий пользователь
+     * @param staff сотрудник ли он
+     * @return отменённая запись
+     * @throws BusinessRuleException если запись уже отменена или гость опоздал с отменой
+     */
     @Transactional
     public Appointment cancel(Long id, User actor, boolean staff) {
         Appointment a = getById(id);
@@ -211,11 +280,21 @@ public class AppointmentService {
         return appointmentRepository.save(a);
     }
 
+    /**
+     * Удаление записи сотрудником.
+     *
+     * @param id номер записи
+     */
     @Transactional
     public void delete(Long id) {
         appointmentRepository.delete(getById(id));
     }
 
+    /**
+     * Проверка времени записи: указано, не дальше года вперёд, шаг 15 минут, 08:00-20:00 с учётом длительности.
+     *
+     * @param requireFuture время не может быть в прошлом (для записи со статусом «Запланирована»)
+     */
     void validateTime(LocalDateTime start, Treatment treatment, int duration, boolean requireFuture) {
         if (start == null) {
             throw new BusinessRuleException("Укажите дату и время процедуры");
@@ -243,7 +322,7 @@ public class AppointmentService {
         }
     }
 
-    /** Самая поздняя допустимая дата записи: сегодня + 1 год. */
+    /** @return самая поздняя допустимая дата записи: сегодня + 1 год */
     public LocalDate maxAppointmentDate() {
         return LocalDate.now(clock).plusYears(MAX_YEARS_AHEAD);
     }

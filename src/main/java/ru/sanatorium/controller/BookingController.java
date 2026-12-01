@@ -52,6 +52,11 @@ public class BookingController {
     private final RoomService roomService;
     private final UserService userService;
 
+    /**
+     * @param bookingService брони
+     * @param roomService    номера (для выпадающего списка)
+     * @param userService    пользователи (текущий пользователь и список гостей)
+     */
     public BookingController(BookingService bookingService, RoomService roomService, UserService userService) {
         this.bookingService = bookingService;
         this.roomService = roomService;
@@ -70,6 +75,11 @@ public class BookingController {
         return BookingStage.values();
     }
 
+    /**
+     * Список броней с фильтрами: у отдыхающего - только свои, у сотрудника - все.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping
     public String list(@RequestParam(required = false) BookingStage status,
                        @RequestParam(required = false) String guest,
@@ -101,7 +111,11 @@ public class BookingController {
         return "bookings/list";
     }
 
-    /** Форма новой брони; номер и даты можно передать из каталога номеров. */
+    /**
+     * Форма новой брони; номер и даты можно передать из каталога номеров.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping("/new")
     public String createForm(@RequestParam(required = false) Long roomId,
                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -116,6 +130,11 @@ public class BookingController {
         return "bookings/form";
     }
 
+    /**
+     * Оформление брони; при ошибке форма показывается снова с сообщением.
+     *
+     * @return перенаправление на список или снова форма с ошибками
+     */
     @PostMapping
     public String create(@Valid @ModelAttribute("form") BookingForm form, BindingResult result,
                          Authentication auth, Model model, RedirectAttributes ra) {
@@ -139,6 +158,11 @@ public class BookingController {
         }
     }
 
+    /**
+     * Форма изменения брони (сотрудник). Завершённую бронь изменить нельзя - возврат к списку.
+     *
+     * @return имя шаблона формы или перенаправление на список
+     */
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, Authentication auth, Model model, RedirectAttributes ra) {
         Booking booking = bookingService.getById(id);
@@ -151,6 +175,11 @@ public class BookingController {
         return "bookings/form";
     }
 
+    /**
+     * Сохранение изменений брони; в сообщении - сколько записей на процедуры отменено.
+     *
+     * @return перенаправление на список или снова форма с ошибками
+     */
     @PostMapping("/{id}")
     public String update(@PathVariable Long id, @Valid @ModelAttribute("form") BookingForm form, BindingResult result,
                          Authentication auth, Model model, RedirectAttributes ra) {
@@ -173,6 +202,11 @@ public class BookingController {
         }
     }
 
+    /**
+     * Подтверждение новой брони (сотрудник).
+     *
+     * @return перенаправление на список с сообщением
+     */
     @PostMapping("/{id}/confirm")
     public String confirm(@PathVariable Long id, RedirectAttributes ra) {
         bookingService.confirm(id);
@@ -180,6 +214,11 @@ public class BookingController {
         return "redirect:/bookings";
     }
 
+    /**
+     * Отмена брони; в сообщении - сколько записей на процедуры отменено.
+     *
+     * @return перенаправление на список с сообщением
+     */
     @PostMapping("/{id}/cancel")
     public String cancel(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
         BookingService.BookingChange change = bookingService.cancel(id, currentUser(auth), SecurityUtils.isStaff(auth));
@@ -188,6 +227,11 @@ public class BookingController {
         return "redirect:/bookings";
     }
 
+    /**
+     * Удаление брони (сотрудник).
+     *
+     * @return перенаправление на список с сообщением
+     */
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
         int cancelled = bookingService.delete(id);
@@ -195,6 +239,7 @@ public class BookingController {
         return "redirect:/bookings";
     }
 
+    /** Данные для формы брони: номера, пределы дат, у сотрудника - список гостей. */
     private void fillFormModel(Model model, Authentication auth, Long bookingId) {
         model.addAttribute("bookingId", bookingId);
         Booking existing = bookingId != null ? bookingService.getById(bookingId) : null;

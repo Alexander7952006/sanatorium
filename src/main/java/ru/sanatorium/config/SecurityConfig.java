@@ -19,14 +19,27 @@ import ru.sanatorium.repository.UserRepository;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    /** Роли персонала: всё, что разрешено сотруднику, разрешено и администратору. */
     private static final String[] STAFF = {"STAFF", "ADMIN"};
 
-    /** BCrypt с запретом паролей длиннее 72 байт (BCrypt молча обрезает лишнее). */
+    /**
+     * Шифрование паролей: BCrypt с запретом паролей длиннее 72 байт (BCrypt молча обрезает лишнее).
+     *
+     * @return кодировщик паролей
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new LimitedBCryptPasswordEncoder();
     }
 
+    /**
+     * Правила доступа по адресам, страницы входа и выхода, обработка отказа в доступе.
+     *
+     * @param http           настройщик безопасности Spring
+     * @param userRepository нужен фильтру {@link UserStateFilter} для сверки пользователя с базой
+     * @return цепочка фильтров безопасности
+     * @throws Exception если настройку не удалось собрать
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository userRepository) throws Exception {
         http

@@ -34,10 +34,16 @@ public class GuestController {
 
     private final UserService userService;
 
+    /** @param userService поиск и регистрация отдыхающих */
     public GuestController(UserService userService) {
         this.userService = userService;
     }
 
+    /**
+     * Список отдыхающих с поиском по ФИО, логину и телефону.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping
     public String list(@RequestParam(required = false) String q,
                        @RequestParam(defaultValue = "0") int page,
@@ -50,13 +56,22 @@ public class GuestController {
         return "guests/list";
     }
 
-    /** Форма регистрации отдыхающего сотрудником - те же поля и правила, что при самостоятельной регистрации. */
+    /**
+     * Форма регистрации отдыхающего сотрудником - те же поля и правила, что при самостоятельной регистрации.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("form", new RegistrationForm());
         return "guests/form";
     }
 
+    /**
+     * Регистрация отдыхающего сотрудником; после неё - список гостей с сообщением.
+     *
+     * @return перенаправление на список или снова форма с ошибками
+     */
     @PostMapping
     public String create(@Valid @ModelAttribute("form") RegistrationForm form, BindingResult result,
                          RedirectAttributes ra) {

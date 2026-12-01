@@ -41,8 +41,8 @@ import java.util.List;
  *    гость приехал, сотрудник подтверждает бронь на месте); подтверждённую бронь нельзя вернуть
  *    в «Новая» - ненужную бронь отменяют;
  * 8) днями проживания считаются только дни подтверждённой брони (от заезда до выезда включительно);
- *    при отмене, удалении или изменении брони (даты, гость) запланированные записи на процедуры,
- *    которые больше не попадают в дни проживания гостя, отменяются автоматически;
+ *    при отмене, удалении или изменении брони (даты, гость) предстоящие записи на процедуры,
+ *    которые больше не попадают в дни проживания гостя, отменяются автоматически (прошедшие - остаются);
  * 9) цена за сутки фиксируется в брони при оформлении и меняется, только если сменили номер;
  * 10) завершённую бронь (дата выезда прошла) нельзя ни изменить, ни отменить - это история; если гость
  *     не приехал, бронь отменяют до дня выезда включительно;
@@ -54,6 +54,7 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class BookingService {
 
+    /** Наибольший срок проживания, суток. */
     public static final int MAX_NIGHTS = 60;
     /** На сколько лет вперёд можно бронировать. */
     public static final int MAX_YEARS_AHEAD = 1;
@@ -66,12 +67,23 @@ public class BookingService {
     private final Clock clock;
 
     /**
-     * Результат изменения брони: сама бронь и сколько записей на процедуры отменено автоматически,
-     * потому что они больше не попадают в дни проживания гостя.
+     * Результат изменения брони - по нему контроллер составляет сообщение пользователю.
+     *
+     * @param booking               сохранённая бронь
+     * @param cancelledAppointments сколько записей на процедуры отменено автоматически, потому что
+     *                              они больше не попадают в дни проживания гостя
+     * @param restored              бронь вернули из «Отменена» (отменённые вместе с ней записи не восстанавливаются)
      */
     public record BookingChange(Booking booking, int cancelledAppointments, boolean restored) {
     }
 
+    /**
+     * @param bookingRepository     брони
+     * @param appointmentRepository записи на процедуры (отменяются вместе с бронью)
+     * @param roomService           номера (с блокировкой строки)
+     * @param userService           пользователи (проверка, что бронь оформляется на отдыхающего)
+     * @param clock                 текущее время
+     */
     public BookingService(BookingRepository bookingRepository, AppointmentRepository appointmentRepository,
                           RoomService roomService, UserService userService, Clock clock) {
         this.bookingRepository = bookingRepository;
@@ -81,18 +93,44 @@ public class BookingService {
         this.clock = clock;
     }
 
+    /**
+     * @param id номер брони
+     * @return бронь
+     * @throws NotFoundException если брони нет
+     */
     public Booking getById(Long id) {
         return bookingRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Бронь №" + id + " не найдена"));
     }
 
-    /** Бронь, доступная текущему пользователю: сотрудник видит любую, гость - только свою. */
+    /**
+     * Бронь, доступная текущему пользователю: сотрудник видит любую, гость - только свою.
+     *
+     * @param id    номер брони
+     * @param actor текущий пользователь
+     * @param staff сотрудник ли он
+     * @return бронь
+     * @throws AccessDeniedException если гость открывает чужую бронь
+     */
     public Booking getForUser(Long id, User actor, boolean staff) {
         Booking b = getById(id);
         checkOwner(b, actor, staff);
         return b;
     }
 
+    /**
+     * Поиск броней для списка с фильтрами.
+     *
+     * @param ownerId    если задан - только брони этого пользователя (режим отдыхающего)
+     * @param stage      состояние: «Новая», «Подтверждена», «Проживает», «Завершена», «Отменена»
+     * @param guest      часть ФИО или логина гостя
+     * @param roomNumber часть номера комнаты
+     * @param from       начало периода проживания
+     * @param to         конец периода проживания
+     * @param pageable   страница и сортировка
+     * @return страница броней
+     * @throws BusinessRuleException если конец периода раньше начала
+     */
     public Page<Booking> search(Long ownerId, BookingStage stage, String guest, String roomNumber,
                                 LocalDate from, LocalDate to, Pageable pageable) {
         if (from != null && to != null && to.isBefore(from)) {
@@ -103,7 +141,14 @@ public class BookingService {
     }
 
     /**
-     * Создание брони. Гость бронирует на себя; сотрудник может указать гостя в форме.
+     * Создание брони со статусом «Новая». Гость бронирует на себя; сотрудник выбирает гостя в форме.
+     * Цена за сутки берётся из номера и сохраняется в брони.
+     *
+     * @param form  номер, даты и гость
+     * @param actor текущий пользователь
+     * @param staff сотрудник ли он
+     * @return сохранённая бронь
+     * @throws BusinessRuleException если нарушено правило дат или номер занят
      */
     @Transactional
     public Booking create(BookingForm form, User actor, boolean staff) {
@@ -128,6 +173,11 @@ public class BookingService {
      * Редактирование брони сотрудником: номер, даты, гость, статус.
      * Если гость больше не проживает в какие-то дни прежней брони (перенос дат, смена гостя, отмена),
      * его запланированные записи на эти дни отменяются.
+     *
+     * @param id   номер брони
+     * @param form новые номер, даты, гость и статус
+     * @return сохранённая бронь, число отменённых записей и признак восстановления из «Отменена»
+     * @throws BusinessRuleException если бронь завершена или нарушено правило дат, статуса или занятости номера
      */
     @Transactional
     public BookingChange update(Long id, BookingForm form) {
@@ -171,7 +221,13 @@ public class BookingService {
         return new BookingChange(saved, cancelled, restored);
     }
 
-    /** Подтверждение новой брони сотрудником; фиксируется время подтверждения. */
+    /**
+     * Подтверждение новой брони сотрудником; фиксируется время подтверждения (для статистики).
+     *
+     * @param id номер брони
+     * @return подтверждённая бронь
+     * @throws BusinessRuleException если бронь не в статусе «Новая»
+     */
     @Transactional
     public Booking confirm(Long id) {
         Booking b = getById(id);
@@ -183,7 +239,16 @@ public class BookingService {
         return bookingRepository.save(b);
     }
 
-    /** Отмена брони; записи гостя на дни, когда он больше не проживает, тоже отменяются. */
+    /**
+     * Отмена брони; записи гостя на дни, когда он больше не проживает, тоже отменяются.
+     * Гость отменяет только свою бронь и только до дня заезда; завершённую бронь не отменяет никто.
+     *
+     * @param id    номер брони
+     * @param actor текущий пользователь
+     * @param staff сотрудник ли он
+     * @return отменённая бронь и число отменённых записей
+     * @throws BusinessRuleException если бронь уже отменена, завершена или гость опоздал с отменой
+     */
     @Transactional
     public BookingChange cancel(Long id, User actor, boolean staff) {
         Booking b = getById(id);
@@ -203,6 +268,8 @@ public class BookingService {
 
     /**
      * Удаление брони; записи гостя на дни, когда он больше не проживает, отменяются.
+     *
+     * @param id номер брони
      * @return сколько записей на процедуры отменено
      */
     @Transactional
@@ -220,6 +287,7 @@ public class BookingService {
      * Автоотмена неподтверждённых броней: «Новая» бронь, у которой дата заезда раньше сегодняшнего дня,
      * отменяется - никто её не подтвердил, гость не заехал. В сам день заезда бронь не трогается.
      * Отмена такая же, как обычная: статус «Отменена», записи гостя на эти дни отменяются.
+     *
      * @return сколько броней отменено
      */
     @Transactional
@@ -235,16 +303,25 @@ public class BookingService {
 
     /**
      * Поддержка правила «запись только на день проживания» после изменения брони.
-     * Просматриваются запланированные записи гостя в периоде прежней брони (от заезда до выезда включительно);
-     * запись отменяется, если в её день у гостя не осталось ни одной подтверждённой брони
-     * (другая подтверждённая бронь на эти же дни запись сохраняет). Проведённые записи не трогаются - это история.
+     * Просматриваются предстоящие записи гостя (время ещё не наступило) в периоде прежней брони
+     * (от заезда до выезда включительно); запись отменяется, если в её день у гостя не осталось ни одной
+     * подтверждённой брони (другая подтверждённая бронь на эти же дни запись сохраняет).
+     * Прошедшие записи не трогаются: процедура уже прошла, это история (в списке - «Проведена»).
+     *
+     * @param guest гость прежней брони
+     * @param from  дата заезда прежней брони
+     * @param to    дата выезда прежней брони
      * @return сколько записей отменено
      */
     int cancelAppointmentsOutsideStay(User guest, LocalDate from, LocalDate to) {
         List<Appointment> scheduled = appointmentRepository.findByUserIdAndStatusAndDateTimeBetween(
                 guest.getId(), AppointmentStatus.SCHEDULED, from.atStartOfDay(), to.atTime(LocalTime.MAX));
+        LocalDateTime now = LocalDateTime.now(clock);
         int cancelled = 0;
         for (Appointment a : scheduled) {
+            if (!a.getDateTime().isAfter(now)) {
+                continue;
+            }
             LocalDate day = a.getDateTime().toLocalDate();
             if (!bookingRepository.existsStayOn(guest.getId(), day, BookingStatus.CONFIRMED)) {
                 a.setStatus(AppointmentStatus.CANCELLED);
@@ -255,12 +332,20 @@ public class BookingService {
         return cancelled;
     }
 
-    /** Завершённая бронь: дата выезда уже прошла. */
+    /**
+     * @param b бронь
+     * @return true, если бронь завершена: дата выезда уже прошла
+     */
     public boolean isFinished(Booking b) {
         return b.getCheckOut().isBefore(LocalDate.now(clock));
     }
 
-    /** Завершённую бронь нельзя ни изменить, ни отменить - это история (удалить её может только сотрудник). */
+    /**
+     * Завершённую бронь нельзя ни изменить, ни отменить - это история (удалить её может только сотрудник).
+     *
+     * @param b бронь
+     * @throws BusinessRuleException если бронь завершена
+     */
     public void checkNotFinished(Booking b) {
         if (isFinished(b)) {
             throw new BusinessRuleException("Бронь №" + b.getId() + " завершена (выезд " + b.getCheckOut().format(DATE)
@@ -268,13 +353,23 @@ public class BookingService {
         }
     }
 
-    /** Текущие и будущие брони отдыхающего (без отменённых) - для главной страницы. */
+    /**
+     * Текущие и будущие брони отдыхающего (без отменённых) - для главной страницы.
+     *
+     * @param userId   id гостя
+     * @param pageable сколько броней и в каком порядке
+     * @return страница броней
+     */
     public Page<Booking> currentAndUpcomingFor(Long userId, Pageable pageable) {
         return bookingRepository.findByUserIdAndStatusNotAndCheckOutGreaterThanEqual(
                 userId, BookingStatus.CANCELLED, LocalDate.now(clock), pageable);
     }
 
-    /** Проверка корректности дат проживания. */
+    /**
+     * Проверка дат проживания: обе даты указаны, выезд позже заезда, не больше 60 суток, не дальше года вперёд.
+     *
+     * @param requireFuture для новой брони заезд не может быть в прошлом
+     */
     void validateDates(LocalDate checkIn, LocalDate checkOut, boolean requireFuture) {
         if (checkIn == null || checkOut == null) {
             throw new BusinessRuleException("Укажите даты заезда и выезда");
@@ -295,7 +390,7 @@ public class BookingService {
         }
     }
 
-    /** Самая поздняя допустимая дата выезда: сегодня + 1 год. */
+    /** @return самая поздняя допустимая дата выезда: сегодня + 1 год */
     public LocalDate maxBookingDate() {
         return LocalDate.now(clock).plusYears(MAX_YEARS_AHEAD);
     }
@@ -315,7 +410,11 @@ public class BookingService {
         }
     }
 
-    /** Номер свободен, если нет действующей брони с пересекающимися датами. */
+    /**
+     * Номер свободен, если нет действующей брони с пересекающимися датами.
+     *
+     * @param excludeBookingId редактируемая бронь, которая не мешает сама себе (null для новой)
+     */
     void checkRoomIsFree(Room room, LocalDate checkIn, LocalDate checkOut, Long excludeBookingId) {
         long exclude = excludeBookingId == null ? -1L : excludeBookingId;
         if (bookingRepository.existsOverlap(room.getId(), checkIn, checkOut, exclude, BookingStatus.CANCELLED)) {
@@ -324,6 +423,7 @@ public class BookingService {
         }
     }
 
+    /** Смена статуса: при подтверждении запоминается время, при возврате в «Новая» оно стирается. */
     private void applyStatus(Booking b, BookingStatus status) {
         b.setStatus(status);
         if (status == BookingStatus.CONFIRMED && b.getConfirmedAt() == null) {
@@ -333,6 +433,7 @@ public class BookingService {
         }
     }
 
+    /** Гость работает только со своими бронями, сотрудник - с любыми. */
     private static void checkOwner(Booking b, User actor, boolean staff) {
         if (!staff && !b.getUser().getId().equals(actor.getId())) {
             throw new AccessDeniedException("Это чужая бронь");

@@ -15,15 +15,20 @@ import java.util.function.Function;
  */
 public final class Paging {
 
+    /** Сколько строк показывается на одной странице таблицы. */
     public static final int PAGE_SIZE = 10;
 
     private Paging() {
     }
 
     /**
+     * @param page       номер страницы из адреса (с нуля; отрицательный считается нулём)
+     * @param sort       ключ сортировки из адреса
+     * @param dir        направление из адреса: asc или desc
      * @param allowed    соответствие «ключ в URL → свойство сущности»
      * @param defaultKey ключ сортировки по умолчанию
      * @param defaultDir направление по умолчанию ("asc" или "desc")
+     * @return страница и сортировка для запроса к базе
      */
     public static Pageable of(int page, String sort, String dir, Map<String, String> allowed,
                               String defaultKey, String defaultDir) {
@@ -41,6 +46,11 @@ public final class Paging {
     /**
      * Выполняет поиск; если номер страницы больше последней (например, page=99999 в адресе),
      * показывается последняя страница, а не «Ничего не найдено».
+     *
+     * @param pageable запрошенная страница
+     * @param query    поиск с этой страницей
+     * @param <T>      тип строк таблицы
+     * @return найденная страница
      */
     public static <T> Page<T> fetch(Pageable pageable, Function<Pageable, Page<T>> query) {
         Page<T> result = query.apply(pageable);

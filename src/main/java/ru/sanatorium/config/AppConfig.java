@@ -7,13 +7,17 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import java.time.Clock;
 
 /**
- * Общие бины приложения. @EnableScheduling включает задания по расписанию (автоотмена броней).
+ * Общие бины приложения. {@code @EnableScheduling} включает задания по расписанию (автоотмена броней).
  */
 @Configuration
 @EnableScheduling
 public class AppConfig {
 
-    /** Системные часы вынесены в бин, чтобы в тестах можно было подставить фиксированное время. */
+    /**
+     * Системные часы. Вынесены в бин, чтобы в тестах можно было подставить фиксированное время.
+     *
+     * @return часы в часовом поясе сервера
+     */
     @Bean
     public Clock clock() {
         return Clock.systemDefaultZone();

@@ -37,6 +37,10 @@ public class TreatmentForm {
     @Size(max = 1000, message = "Противопоказания: не более 1000 символов")
     private String contraindications;
 
+    /**
+     * @param t процедура из базы
+     * @return форма, заполненная данными процедуры (для страницы «Изменить»)
+     */
     public static TreatmentForm from(Treatment t) {
         TreatmentForm f = new TreatmentForm();
         f.setName(t.getName());

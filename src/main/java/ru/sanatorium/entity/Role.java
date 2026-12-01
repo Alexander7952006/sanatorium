@@ -14,7 +14,7 @@ public enum Role {
         this.title = title;
     }
 
-    /** Персонал: сотрудник или администратор. */
+    /** @return true для персонала: сотрудника и администратора */
     public boolean isStaff() {
         return this == STAFF || this == ADMIN;
     }

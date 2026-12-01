@@ -39,6 +39,10 @@ public class RoomForm {
     @Size(max = 1000, message = "Описание: не более 1000 символов")
     private String description;
 
+    /**
+     * @param room номер из базы
+     * @return форма, заполненная данными номера (для страницы «Изменить»)
+     */
     public static RoomForm from(Room room) {
         RoomForm f = new RoomForm();
         f.setNumber(room.getNumber());

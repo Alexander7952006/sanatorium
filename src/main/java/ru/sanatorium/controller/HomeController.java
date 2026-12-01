@@ -29,6 +29,12 @@ public class HomeController {
     private final AppointmentService appointmentService;
     private final Clock clock;
 
+    /**
+     * @param userService        текущий пользователь
+     * @param bookingService     брони для главной страницы
+     * @param appointmentService записи для главной страницы
+     * @param clock              текущее время
+     */
     public HomeController(UserService userService, BookingService bookingService,
                           AppointmentService appointmentService, Clock clock) {
         this.userService = userService;
@@ -37,6 +43,11 @@ public class HomeController {
         this.clock = clock;
     }
 
+    /**
+     * Главная: у сотрудника - новые брони и процедуры на сегодня, у отдыхающего - свои брони и ближайшие процедуры.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping("/")
     public String index(Authentication auth, Model model) {
         User user = userService.getByUsername(auth.getName());
@@ -56,12 +67,21 @@ public class HomeController {
         return "index";
     }
 
+    /**
+     * Страница «Об авторе».
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping("/about")
     public String about() {
         return "about";
     }
 
-    /** Сюда Spring Security перенаправляет при нехватке прав (обрабатываются все HTTP-методы). */
+    /**
+     * Сюда Spring Security перенаправляет при нехватке прав (обрабатываются все HTTP-методы).
+     *
+     * @return страница 403
+     */
     @RequestMapping("/access-denied")
     public String accessDenied(HttpServletResponse response, Model model) {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);

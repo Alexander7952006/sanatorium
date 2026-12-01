@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Данные формы регистрации отдыхающего.
+ * Данные формы регистрации отдыхающего: на странице регистрации и в разделе «Гости» у сотрудника.
  */
 public class RegistrationForm {
 

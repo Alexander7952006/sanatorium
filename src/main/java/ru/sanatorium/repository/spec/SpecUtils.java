@@ -12,11 +12,13 @@ import ru.sanatorium.entity.User;
  */
 final class SpecUtils {
 
+    /** Символ экранирования для LIKE. */
     private static final char ESCAPE = '\\';
 
     private SpecUtils() {
     }
 
+    /** Заполнен ли параметр поиска: не null и не одни пробелы. */
     static boolean hasText(String s) {
         return s != null && !s.isBlank();
     }

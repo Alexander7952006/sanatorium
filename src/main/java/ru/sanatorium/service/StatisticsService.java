@@ -36,6 +36,7 @@ import java.util.OptionalDouble;
 @Transactional(readOnly = true)
 public class StatisticsService {
 
+    /** За сколько месяцев строится график «Брони по месяцам». */
     static final int MONTHS = 6;
     private static final DateTimeFormatter MONTH_LABEL =
             DateTimeFormatter.ofPattern("LLL yyyy", Locale.forLanguageTag("ru"));
@@ -47,6 +48,14 @@ public class StatisticsService {
     private final AppointmentRepository appointmentRepository;
     private final Clock clock;
 
+    /**
+     * @param userRepository        пользователи
+     * @param roomRepository        номера
+     * @param treatmentRepository   процедуры
+     * @param bookingRepository     брони
+     * @param appointmentRepository записи на процедуры
+     * @param clock                 текущее время
+     */
     public StatisticsService(UserRepository userRepository, RoomRepository roomRepository,
                              TreatmentRepository treatmentRepository, BookingRepository bookingRepository,
                              AppointmentRepository appointmentRepository, Clock clock) {
@@ -58,6 +67,7 @@ public class StatisticsService {
         this.clock = clock;
     }
 
+    /** @return все показатели страницы «Статистика» */
     public StatisticsView collect() {
         LocalDate today = LocalDate.now(clock);
 
@@ -103,7 +113,7 @@ public class StatisticsService {
                 labels, counts, topNames, topCounts);
     }
 
-    /** Среднее время от создания брони до её подтверждения сотрудником, в часах. */
+    /** @return среднее время от оформления брони до её подтверждения сотрудником, в часах (null - нет данных) */
     Double averageConfirmationHours() {
         List<Booking> confirmed = bookingRepository.findByStatusAndConfirmedAtIsNotNull(BookingStatus.CONFIRMED);
         OptionalDouble avg = confirmed.stream()
@@ -112,7 +122,7 @@ public class StatisticsService {
         return avg.isPresent() ? round1(avg.getAsDouble() / 60.0) : null;
     }
 
-    /** Среднее время ожидания процедуры: от момента записи до начала процедуры, в сутках. */
+    /** @return среднее время ожидания процедуры: от момента записи до начала процедуры, в сутках (null - нет данных) */
     Double averageAppointmentLeadDays() {
         List<Appointment> list = appointmentRepository.findByStatusNot(AppointmentStatus.CANCELLED);
         OptionalDouble avg = list.stream()
@@ -122,6 +132,7 @@ public class StatisticsService {
         return avg.isPresent() ? round1(avg.getAsDouble() / (60.0 * 24)) : null;
     }
 
+    /** Округление до одного знака после запятой. */
     private static double round1(double v) {
         return Math.round(v * 10.0) / 10.0;
     }

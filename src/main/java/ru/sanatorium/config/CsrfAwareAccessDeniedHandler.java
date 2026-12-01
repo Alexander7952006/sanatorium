@@ -28,6 +28,7 @@ public class CsrfAwareAccessDeniedHandler implements AccessDeniedHandler {
     private final AccessDeniedHandlerImpl defaultHandler = new AccessDeniedHandlerImpl();
     private final SessionFlashMapManager flashMapManager = new SessionFlashMapManager();
 
+    /** @param errorPage адрес страницы «Доступ запрещён» для случаев, когда не хватает прав роли */
     public CsrfAwareAccessDeniedHandler(String errorPage) {
         defaultHandler.setErrorPage(errorPage);
     }

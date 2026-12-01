@@ -22,6 +22,18 @@ public final class RoomSpecifications {
     private RoomSpecifications() {
     }
 
+    /**
+     * Условия поиска номеров. Незаполненный параметр (null или пустая строка) не ограничивает поиск.
+     *
+     * @param number      часть номера комнаты
+     * @param category    категория
+     * @param minPrice    цена за сутки от
+     * @param maxPrice    цена за сутки до
+     * @param minCapacity не меньше стольких мест
+     * @param freeFrom    свободен с (вместе с freeTo)
+     * @param freeTo      свободен по - дата выезда
+     * @return условие для {@code findAll}
+     */
     public static Specification<Room> filter(String number, RoomCategory category, BigDecimal minPrice,
                                              BigDecimal maxPrice, Integer minCapacity,
                                              LocalDate freeFrom, LocalDate freeTo) {

@@ -30,6 +30,7 @@ public class Room {
     @Column(nullable = false, unique = true, length = 10)
     private String number;
 
+    /** Категория: стандарт, полулюкс, люкс. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private RoomCategory category;
@@ -38,6 +39,7 @@ public class Room {
     @Column(nullable = false)
     private Integer capacity;
 
+    /** Текущая цена за сутки. В уже оформленных бронях хранится своя цена - на момент брони. */
     @Column(name = "price_per_night", nullable = false, precision = 10, scale = 2)
     private BigDecimal pricePerNight;
 
@@ -51,6 +53,13 @@ public class Room {
     public Room() {
     }
 
+    /**
+     * @param number        номер комнаты
+     * @param category      категория
+     * @param capacity      число мест
+     * @param pricePerNight цена за сутки
+     * @param description   описание (может быть пустым)
+     */
     public Room(String number, RoomCategory category, Integer capacity, BigDecimal pricePerNight, String description) {
         this.number = number;
         this.category = category;
@@ -91,7 +100,7 @@ public class Room {
         this.capacity = capacity;
     }
 
-    /** Вместимость с правильным окончанием: «1 место», «2 места», «5 мест». */
+    /** @return вместимость с правильным окончанием: «1 место», «2 места», «5 мест» */
     public String getCapacityText() {
         return capacity == null ? "" : Plural.places(capacity);
     }

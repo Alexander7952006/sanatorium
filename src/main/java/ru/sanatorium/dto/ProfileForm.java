@@ -25,6 +25,7 @@ public class ProfileForm {
     @MaxUtf8Bytes(value = FieldRules.PASSWORD_MAX_BYTES, message = FieldRules.PASSWORD_BYTES_MESSAGE)
     private String newPassword;
 
+    /** Повтор нового пароля - сверяется с новым паролем. */
     private String confirmPassword;
 
     public String getCurrentPassword() {
@@ -35,6 +36,10 @@ public class ProfileForm {
         this.currentPassword = currentPassword;
     }
 
+    /**
+     * @param user текущий пользователь
+     * @return форма с его ФИО и телефоном (поля паролей пустые)
+     */
     public static ProfileForm from(User user) {
         ProfileForm f = new ProfileForm();
         f.setFullName(user.getFullName());

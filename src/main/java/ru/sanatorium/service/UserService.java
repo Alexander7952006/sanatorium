@@ -36,6 +36,12 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
+    /**
+     * @param userRepository    пользователи
+     * @param bookingRepository брони (проверка перед удалением отдыхающего)
+     * @param passwordEncoder   шифрование паролей
+     * @param clock             текущее время
+     */
     public UserService(UserRepository userRepository, BookingRepository bookingRepository,
                        PasswordEncoder passwordEncoder, Clock clock) {
         this.userRepository = userRepository;
@@ -44,16 +50,34 @@ public class UserService {
         this.clock = clock;
     }
 
+    /**
+     * @param id id пользователя
+     * @return пользователь
+     * @throws NotFoundException если пользователя нет
+     */
     public User getById(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Пользователь с id=" + id + " не найден"));
     }
 
+    /**
+     * @param username логин
+     * @return пользователь
+     * @throws NotFoundException если пользователя нет
+     */
     public User getByUsername(String username) {
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Пользователь «" + username + "» не найден"));
     }
 
+    /**
+     * Поиск для разделов «Гости» и «Пользователи».
+     *
+     * @param role     роль (null - все)
+     * @param q        часть ФИО, логина или телефона
+     * @param pageable страница и сортировка
+     * @return страница пользователей
+     */
     public Page<User> search(Role role, String q, Pageable pageable) {
         return userRepository.findAll(UserSpecifications.filter(role, q), pageable);
     }
@@ -61,6 +85,10 @@ public class UserService {
     /**
      * Отдыхающий по id. Используется, когда сотрудник оформляет бронь или запись на гостя:
      * даже при подмене запроса нельзя оформить их на сотрудника или администратора.
+     *
+     * @param id id пользователя
+     * @return отдыхающий
+     * @throws BusinessRuleException если это не отдыхающий
      */
     public User getGuestById(Long id) {
         User user = getById(id);
@@ -71,13 +99,19 @@ public class UserService {
         return user;
     }
 
-    /** Пользователь с блокировкой строки - вызывается внутри транзакции оформления записи. */
+    /**
+     * Пользователь с блокировкой строки - вызывается внутри транзакции оформления записи.
+     *
+     * @param id id пользователя
+     * @return пользователь, строка которого заблокирована до конца транзакции
+     */
     @Transactional
     public User lockById(Long id) {
         return userRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Пользователь с id=" + id + " не найден"));
     }
 
+    /** @return все отдыхающие по алфавиту - для выбора гостя в формах сотрудника */
     public List<User> listGuests() {
         return userRepository.findByRoleOrderByFullNameAsc(Role.GUEST);
     }
@@ -85,6 +119,10 @@ public class UserService {
     /**
      * Регистрация нового отдыхающего - самим гостем на странице регистрации или сотрудником в разделе «Гости».
      * Пароль сохраняется в виде BCrypt-хеша.
+     *
+     * @param form логин, пароль с повтором, ФИО, телефон
+     * @return новый пользователь с ролью «Отдыхающий»
+     * @throws BusinessRuleException если пароли не совпадают или логин занят
      */
     @Transactional
     public User register(RegistrationForm form) {
@@ -101,6 +139,14 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    /**
+     * Изменение своего профиля: ФИО, телефон и (необязательно) пароль. Новый пароль - только с текущим.
+     *
+     * @param username логин текущего пользователя
+     * @param form     новые данные
+     * @return сохранённый пользователь
+     * @throws BusinessRuleException если текущий пароль неверный или новый пароль не совпал с повтором
+     */
     @Transactional
     public User updateProfile(String username, ProfileForm form) {
         User user = getByUsername(username);
@@ -123,6 +169,10 @@ public class UserService {
     /**
      * Создание учётной записи персонала администратором (раздел «Пользователи» - «Добавить сотрудника»).
      * Отдыхающие так не создаются - только через регистрацию ({@link #register}).
+     *
+     * @param form логин, пароль с повтором, ФИО, телефон, роль
+     * @return новый сотрудник или администратор
+     * @throws BusinessRuleException если роль не из персонала, пароли не совпадают или логин занят
      */
     @Transactional
     public User createStaff(StaffForm form) {
@@ -141,16 +191,26 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    /** Совпадает ли пароль с паролем пользователя (для смены пароля в профиле). */
+    /**
+     * @param username    логин
+     * @param rawPassword введённый пароль
+     * @return true, если пароль совпадает с паролем пользователя
+     */
     public boolean passwordMatches(String username, String rawPassword) {
         return rawPassword != null && passwordEncoder.matches(rawPassword, getByUsername(username).getPasswordHash());
     }
 
     /**
      * Смена роли - доступна только администратору. Свою роль менять нельзя.
-     * Роли делятся на две группы: отдыхающие (только через регистрацию, роль не меняется)
+     * Роли делятся на две группы: отдыхающие (регистрируются сами или их регистрирует сотрудник, роль не меняется)
      * и персонал (сотрудник и администратор - можно повышать и понижать друг в друга).
-     * Переводить отдыхающего в персонал и персонал в отдыхающие нельзя.
+     * Переводить отдыхающего в персонал и персонал в отдыхающие нельзя: у отдыхающего свои брони и записи.
+     *
+     * @param id              id пользователя
+     * @param newRole         новая роль
+     * @param currentUsername логин администратора, который меняет роль
+     * @return пользователь с новой ролью
+     * @throws BusinessRuleException если роль своя или переход между группами
      */
     @Transactional
     public User changeRole(Long id, Role newRole, String currentUsername) {
@@ -176,6 +236,10 @@ public class UserService {
      * Отдыхающего нельзя удалить, пока у него есть текущая или будущая бронь (не отменённая, выезд сегодня
      * или позже): иначе номер в каталоге стал бы «свободным», хотя гость в нём живёт или собирается жить.
      * Прошлые и отменённые брони и записи удаляются вместе с отдыхающим. Персонала это правило не касается.
+     *
+     * @param id              id пользователя
+     * @param currentUsername логин администратора, который удаляет
+     * @throws BusinessRuleException если удаляют себя или у отдыхающего есть текущая или будущая бронь
      */
     @Transactional
     public void delete(Long id, String currentUsername) {
@@ -195,6 +259,7 @@ public class UserService {
         userRepository.delete(user);
     }
 
+    /** Пустой телефон хранится как null. */
     private static String blankToNull(String s) {
         return (s == null || s.isBlank()) ? null : s.trim();
     }

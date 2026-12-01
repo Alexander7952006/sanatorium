@@ -24,7 +24,16 @@ public enum BookingStage {
         this.badge = badge;
     }
 
-    /** Состояние брони на указанный день. */
+    /**
+     * Состояние брони на указанный день.
+     *
+     * @param status   хранимый статус брони
+     * @param checkIn  дата заезда
+     * @param checkOut дата выезда
+     * @param today    сегодняшний день
+     * @return для подтверждённой брони - «Подтверждена», «Проживает» или «Завершена» по датам,
+     *         для новой и отменённой - их статус
+     */
     public static BookingStage of(BookingStatus status, LocalDate checkIn, LocalDate checkOut, LocalDate today) {
         return switch (status) {
             case NEW -> NEW;

@@ -177,6 +177,21 @@
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
+            <!-- JavaDoc: mvn javadoc:javadoc собирает HTML-документацию по комментариям в target/site/apidocs.
+                 Проверяются ошибки оформления комментариев; предупреждение «нет комментария» отключено,
+                 чтобы не требовать комментариев к простым геттерам и сеттерам. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <encoding>UTF-8</encoding>
+                    <docencoding>UTF-8</docencoding>
+                    <charset>UTF-8</charset>
+                    <doclint>all,-missing</doclint>
+                    <windowtitle>Санаторий «Морской бриз» - документация</windowtitle>
+                    <doctitle>Информационно-справочная система санаторно-курортного комплекса</doctitle>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

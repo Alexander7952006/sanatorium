@@ -280,17 +280,20 @@ class BookingServiceTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("Отмена брони отменяет записи; запись в дни другой подтверждённой брони остаётся")
+    @DisplayName("Отмена брони отменяет предстоящие записи; прошедшая и запись в дни другой брони остаются")
     void cancelWithAppointments() {
         Treatment t = newTreatment(30);
         Booking b = newBooking(guest, room, TODAY.minusDays(1), TODAY.plusDays(4), BookingStatus.CONFIRMED);
         newBooking(guest, newRoom("100"), TODAY.plusDays(3), TODAY.plusDays(6), BookingStatus.CONFIRMED);
         Appointment lost = newAppointment(guest, t, TODAY.plusDays(1).atTime(9, 0), AppointmentStatus.SCHEDULED);
         Appointment kept = newAppointment(guest, t, TODAY.plusDays(4).atTime(9, 0), AppointmentStatus.SCHEDULED);
+        Appointment done = newAppointment(guest, t, TODAY.minusDays(1).atTime(9, 0), AppointmentStatus.SCHEDULED);
 
         BookingService.BookingChange change = bookingService.cancel(b.getId(), staff, true);
 
         assertThat(change.cancelledAppointments()).isEqualTo(1);
+        assertThat(appointmentRepository.findById(done.getId()).orElseThrow().getStatus())
+                .isEqualTo(AppointmentStatus.SCHEDULED);
         assertThat(appointmentRepository.findById(lost.getId()).orElseThrow().getStatus())
                 .isEqualTo(AppointmentStatus.CANCELLED);
         assertThat(appointmentRepository.findById(kept.getId()).orElseThrow().getStatus())

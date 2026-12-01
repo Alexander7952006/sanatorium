@@ -7,18 +7,26 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * Помощник для шаблонов (вызывается как ${@urls.sort('price')}): строит ссылки сортировки
+ * Помощник для шаблонов (вызывается как {@code ${@urls.sort('price')}}): строит ссылки сортировки
  * и пагинации, сохраняя текущие параметры поиска в адресе.
  */
 @Component("urls")
 public class UrlHelper {
 
-    /** Ссылка на страницу с номером page (с нуля). */
+    /**
+     * @param page номер страницы (с нуля)
+     * @return адрес текущей страницы с этим номером и прежними параметрами поиска
+     */
     public String page(int page) {
         return build(current().replaceQueryParam("page", page));
     }
 
-    /** Ссылка сортировки по полю: повторное нажатие меняет направление. */
+    /**
+     * Ссылка сортировки по полю: повторное нажатие меняет направление, страница сбрасывается на первую.
+     *
+     * @param field ключ сортировки
+     * @return адрес с параметрами sort и dir
+     */
     public String sort(String field) {
         HttpServletRequest req = request();
         boolean sameAsc = field.equals(req.getParameter("sort")) && "asc".equalsIgnoreCase(req.getParameter("dir"));
@@ -28,7 +36,10 @@ public class UrlHelper {
                 .replaceQueryParam("page"));
     }
 
-    /** Стрелка у заголовка столбца, по которому сейчас сортировка. */
+    /**
+     * @param field ключ сортировки столбца
+     * @return стрелка ▲ или ▼, если сейчас сортировка по этому столбцу, иначе пустая строка
+     */
     public String sortIcon(String field) {
         HttpServletRequest req = request();
         if (!field.equals(req.getParameter("sort"))) {

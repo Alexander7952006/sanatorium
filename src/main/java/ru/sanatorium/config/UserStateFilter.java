@@ -27,10 +27,12 @@ public class UserStateFilter extends OncePerRequestFilter {
     private final UserRepository userRepository;
     private final SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
 
+    /** @param userRepository откуда берётся актуальное состояние пользователя */
     public UserStateFilter(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
+    /** Статические файлы (CSS, JS, иконка) не проверяются - для них сверка с базой не нужна. */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());

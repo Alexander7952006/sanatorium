@@ -41,15 +41,22 @@ public class RoomController {
 
     private final RoomService roomService;
 
+    /** @param roomService номера */
     public RoomController(RoomService roomService) {
         this.roomService = roomService;
     }
 
+    /** @return категории номеров - для фильтра и формы */
     @ModelAttribute("categories")
     public RoomCategory[] categories() {
         return RoomCategory.values();
     }
 
+    /**
+     * Каталог номеров с фильтрами по номеру, категории, цене, вместимости и свободным датам.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping
     public String list(@RequestParam(required = false) String number,
                        @RequestParam(required = false) RoomCategory category,
@@ -85,6 +92,11 @@ public class RoomController {
         return "rooms/list";
     }
 
+    /**
+     * Форма добавления номера (сотрудник).
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("form", new RoomForm());
@@ -92,6 +104,11 @@ public class RoomController {
         return "rooms/form";
     }
 
+    /**
+     * Сохранение нового номера.
+     *
+     * @return перенаправление на каталог или снова форма с ошибками
+     */
     @PostMapping
     public String create(@Valid @ModelAttribute("form") RoomForm form, BindingResult result,
                          Model model, RedirectAttributes ra) {
@@ -110,6 +127,11 @@ public class RoomController {
         }
     }
 
+    /**
+     * Форма изменения номера (сотрудник).
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, Model model) {
         model.addAttribute("form", RoomForm.from(roomService.getById(id)));
@@ -117,6 +139,11 @@ public class RoomController {
         return "rooms/form";
     }
 
+    /**
+     * Сохранение изменений номера.
+     *
+     * @return перенаправление на каталог или снова форма с ошибками
+     */
     @PostMapping("/{id}")
     public String update(@PathVariable Long id, @Valid @ModelAttribute("form") RoomForm form, BindingResult result,
                          Model model, RedirectAttributes ra) {
@@ -134,6 +161,11 @@ public class RoomController {
         }
     }
 
+    /**
+     * Удаление номера вместе с его отменёнными бронями.
+     *
+     * @return перенаправление на каталог с сообщением
+     */
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
         String number = roomService.getById(id).getNumber();

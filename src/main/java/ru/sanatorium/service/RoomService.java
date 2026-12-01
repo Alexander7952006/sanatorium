@@ -33,28 +33,59 @@ public class RoomService {
     private final BookingRepository bookingRepository;
     private final Clock clock;
 
+    /**
+     * @param roomRepository    номера
+     * @param bookingRepository брони (проверка перед удалением)
+     * @param clock             текущее время (проверка периода «Свободен с / по»)
+     */
     public RoomService(RoomRepository roomRepository, BookingRepository bookingRepository, Clock clock) {
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
         this.clock = clock;
     }
 
+    /**
+     * @param id id номера
+     * @return номер
+     * @throws NotFoundException если номера нет
+     */
     public Room getById(Long id) {
         return roomRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Номер с id=" + id + " не найден"));
     }
 
-    /** Номер с блокировкой строки - вызывается внутри транзакции создания или изменения брони. */
+    /**
+     * Номер с блокировкой строки - вызывается внутри транзакции создания или изменения брони.
+     *
+     * @param id id номера
+     * @return номер, строка которого заблокирована до конца транзакции
+     * @throws NotFoundException если номера нет
+     */
     @Transactional
     public Room getByIdForUpdate(Long id) {
         return roomRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Номер с id=" + id + " не найден"));
     }
 
+    /** @return все номера по порядку */
     public List<Room> listAll() {
         return roomRepository.findAllByOrderByNumberAsc();
     }
 
+    /**
+     * Поиск номеров для каталога.
+     *
+     * @param number      часть номера комнаты
+     * @param category    категория
+     * @param minPrice    цена от
+     * @param maxPrice    цена до
+     * @param minCapacity не меньше стольких мест
+     * @param freeFrom    свободен с
+     * @param freeTo      свободен по
+     * @param pageable    страница и сортировка
+     * @return страница номеров
+     * @throws BusinessRuleException если период «Свободен с / по» задан неверно или цена «от» больше цены «до»
+     */
     public Page<Room> search(String number, RoomCategory category, BigDecimal minPrice, BigDecimal maxPrice,
                              Integer minCapacity, LocalDate freeFrom, LocalDate freeTo, Pageable pageable) {
         if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
@@ -86,6 +117,11 @@ public class RoomService {
         }
     }
 
+    /**
+     * @param form данные номера
+     * @return новый номер
+     * @throws BusinessRuleException если такой номер комнаты уже есть
+     */
     @Transactional
     public Room create(RoomForm form) {
         String number = form.getNumber().trim();
@@ -97,6 +133,12 @@ public class RoomService {
         return roomRepository.save(room);
     }
 
+    /**
+     * @param id   id номера
+     * @param form новые данные номера
+     * @return сохранённый номер
+     * @throws BusinessRuleException если такой номер комнаты уже есть у другой комнаты
+     */
     @Transactional
     public Room update(Long id, RoomForm form) {
         Room room = getById(id);
@@ -111,6 +153,8 @@ public class RoomService {
     /**
      * Удаление номера. Если по нему есть действующие (не отменённые) брони - удалять нельзя.
      * Если все брони номера отменены, они удаляются вместе с номером.
+     *
+     * @param id id номера
      * @return сколько отменённых броней удалено
      */
     @Transactional
@@ -126,7 +170,7 @@ public class RoomService {
         return cancelled.size();
     }
 
-    /** Число отменённых броней по каждому номеру: id номера -> количество (для подтверждения удаления). */
+    /** @return число отменённых броней по каждому номеру: id номера -> количество (для подтверждения удаления) */
     public Map<Long, Long> cancelledBookingCounts() {
         Map<Long, Long> counts = new HashMap<>();
         for (Object[] row : bookingRepository.countByRoomWithStatus(BookingStatus.CANCELLED)) {
@@ -135,6 +179,7 @@ public class RoomService {
         return counts;
     }
 
+    /** Перенос полей формы в номер; номер комнаты передаётся уже без пробелов по краям, описание обрезается здесь. */
     private static void apply(Room room, RoomForm form, String number) {
         room.setNumber(number);
         room.setCategory(form.getCategory());

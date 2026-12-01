@@ -29,21 +29,31 @@ public class TreatmentService {
     private final TreatmentRepository treatmentRepository;
     private final AppointmentRepository appointmentRepository;
 
+    /**
+     * @param treatmentRepository   процедуры
+     * @param appointmentRepository записи (проверка перед удалением)
+     */
     public TreatmentService(TreatmentRepository treatmentRepository, AppointmentRepository appointmentRepository) {
         this.treatmentRepository = treatmentRepository;
         this.appointmentRepository = appointmentRepository;
     }
 
+    /**
+     * @param id id процедуры
+     * @return процедура
+     * @throws NotFoundException если процедуры нет
+     */
     public Treatment getById(Long id) {
         return treatmentRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Процедура с id=" + id + " не найдена"));
     }
 
+    /** @return все процедуры по алфавиту */
     public List<Treatment> listAll() {
         return treatmentRepository.findAllByOrderByNameAsc();
     }
 
-    /** Список различных типов процедур - для фильтра. */
+    /** @return список различных типов процедур - для фильтра */
     public List<String> listTypes() {
         return treatmentRepository.findAll().stream()
                 .map(Treatment::getType)
@@ -52,10 +62,24 @@ public class TreatmentService {
                 .toList();
     }
 
+    /**
+     * Поиск процедур для каталога.
+     *
+     * @param name     часть названия
+     * @param type     тип процедуры
+     * @param maxPrice цена не выше
+     * @param pageable страница и сортировка
+     * @return страница процедур
+     */
     public Page<Treatment> search(String name, String type, BigDecimal maxPrice, Pageable pageable) {
         return treatmentRepository.findAll(TreatmentSpecifications.filter(name, type, maxPrice), pageable);
     }
 
+    /**
+     * @param form данные процедуры
+     * @return новая процедура
+     * @throws BusinessRuleException если процедура с таким названием уже есть
+     */
     @Transactional
     public Treatment create(TreatmentForm form) {
         String name = form.getName().trim();
@@ -67,6 +91,12 @@ public class TreatmentService {
         return treatmentRepository.save(t);
     }
 
+    /**
+     * @param id   id процедуры
+     * @param form новые данные процедуры
+     * @return сохранённая процедура
+     * @throws BusinessRuleException если такое название уже есть у другой процедуры
+     */
     @Transactional
     public Treatment update(Long id, TreatmentForm form) {
         Treatment t = getById(id);
@@ -83,6 +113,8 @@ public class TreatmentService {
     /**
      * Удаление процедуры. Если на неё есть не отменённые записи (предстоящие или проведённые) - удалять нельзя.
      * Если все записи отменены, они удаляются вместе с процедурой.
+     *
+     * @param id id процедуры
      * @return сколько отменённых записей удалено
      */
     @Transactional
@@ -98,7 +130,7 @@ public class TreatmentService {
         return cancelled.size();
     }
 
-    /** Число отменённых записей по каждой процедуре: id процедуры -> количество (для подтверждения удаления). */
+    /** @return число отменённых записей по каждой процедуре: id процедуры -> количество (для подтверждения удаления) */
     public Map<Long, Long> cancelledAppointmentCounts() {
         Map<Long, Long> counts = new HashMap<>();
         for (Object[] row : appointmentRepository.countByTreatmentWithStatus(AppointmentStatus.CANCELLED)) {
@@ -107,6 +139,7 @@ public class TreatmentService {
         return counts;
     }
 
+    /** Перенос полей формы в процедуру; название передаётся уже без пробелов по краям, тип и противопоказания обрезаются здесь. */
     private static void apply(Treatment t, TreatmentForm form, String name) {
         t.setName(name);
         t.setType(form.getType().trim());

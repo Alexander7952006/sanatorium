@@ -20,9 +20,16 @@ public final class BookingSpecifications {
     }
 
     /**
-     * @param ownerId если задан - показываются только брони этого пользователя (режим отдыхающего)
-     * @param stage   состояние брони на сегодня (статус + даты, см. {@link BookingStage})
-     * @param today   сегодняшний день - от него считаются «Проживает» и «Завершена»
+     * Условия поиска броней. Незаполненный параметр (null или пустая строка) не ограничивает поиск.
+     *
+     * @param ownerId    если задан - только брони этого пользователя (режим отдыхающего)
+     * @param stage      состояние брони на сегодня (статус + даты, см. {@link BookingStage})
+     * @param today      сегодняшний день - от него считаются «Проживает» и «Завершена»
+     * @param guest      часть ФИО или логина гостя
+     * @param roomNumber часть номера комнаты
+     * @param from       начало периода: бронь с хотя бы одной ночью в периоде
+     * @param to         конец периода (включительно)
+     * @return условие для {@code findAll}
      */
     public static Specification<Booking> filter(Long ownerId, BookingStage stage, LocalDate today, String guest,
                                                 String roomNumber, LocalDate from, LocalDate to) {
@@ -58,7 +65,7 @@ public final class BookingSpecifications {
             if (SpecUtils.hasText(roomNumber)) {
                 ps.add(SpecUtils.containsIgnoreCase(cb, root.get("room").<String>get("number"), roomNumber));
             }
-            // Брони, затрагивающие период [from; to]
+            // Брони, у которых хотя бы одна ночь попадает в дни [from; to]: выезд позже начала, заезд не позже конца
             if (from != null) {
                 ps.add(cb.greaterThan(root.<LocalDate>get("checkOut"), from));
             }

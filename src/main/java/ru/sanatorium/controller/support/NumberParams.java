@@ -19,7 +19,12 @@ public final class NumberParams {
     private NumberParams() {
     }
 
-    /** Неотрицательное число или null, если поле пустое. */
+    /**
+     * @param value текст из поля фильтра
+     * @param field название поля для сообщения об ошибке
+     * @return неотрицательное число или null, если поле пустое
+     * @throws ru.sanatorium.exception.BusinessRuleException если это не число или число отрицательное
+     */
     public static BigDecimal decimal(String value, String field) {
         if (value == null || value.isBlank()) {
             return null;
@@ -33,7 +38,12 @@ public final class NumberParams {
         return number;
     }
 
-    /** Неотрицательное целое число или null, если поле пустое. */
+    /**
+     * @param value текст из поля фильтра
+     * @param field название поля для сообщения об ошибке
+     * @return неотрицательное целое число или null, если поле пустое
+     * @throws ru.sanatorium.exception.BusinessRuleException если это не целое число или число отрицательное
+     */
     public static Integer integer(String value, String field) {
         if (value == null || value.isBlank()) {
             return null;

@@ -7,6 +7,7 @@ package ru.sanatorium.exception;
  */
 public class BusinessRuleException extends RuntimeException {
 
+    /** @param message текст для пользователя */
     public BusinessRuleException(String message) {
         super(message);
     }

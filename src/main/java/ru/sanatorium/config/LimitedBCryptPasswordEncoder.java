@@ -13,10 +13,18 @@ import java.nio.charset.StandardCharsets;
  */
 public class LimitedBCryptPasswordEncoder implements PasswordEncoder {
 
+    /** Сколько байт пароля учитывает BCrypt. */
     public static final int MAX_BYTES = 72;
 
     private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
 
+    /**
+     * Хеш пароля BCrypt.
+     *
+     * @param rawPassword пароль в открытом виде
+     * @return хеш для хранения в базе
+     * @throws IllegalArgumentException если пароль длиннее 72 байт (обычно до этого не доходит: формы проверяют длину сами)
+     */
     @Override
     public String encode(CharSequence rawPassword) {
         if (tooLong(rawPassword)) {
@@ -25,6 +33,13 @@ public class LimitedBCryptPasswordEncoder implements PasswordEncoder {
         return bcrypt.encode(rawPassword);
     }
 
+    /**
+     * Проверка пароля при входе. Пароль длиннее 72 байт никогда не совпадает.
+     *
+     * @param rawPassword     введённый пароль
+     * @param encodedPassword хеш из базы
+     * @return true, если пароль верный
+     */
     @Override
     public boolean matches(CharSequence rawPassword, String encodedPassword) {
         return !tooLong(rawPassword) && bcrypt.matches(rawPassword, encodedPassword);

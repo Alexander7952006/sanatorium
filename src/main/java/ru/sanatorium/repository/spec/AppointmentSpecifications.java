@@ -21,8 +21,15 @@ public final class AppointmentSpecifications {
     }
 
     /**
-     * @param stage состояние записи на текущий момент (статус + время, см. {@link AppointmentStage})
-     * @param now   текущий момент - от него считается «Проведена»
+     * Условия поиска записей. Незаполненный параметр (null или пустая строка) не ограничивает поиск.
+     *
+     * @param ownerId     если задан - только записи этого пользователя (режим отдыхающего)
+     * @param stage       состояние записи на текущий момент (статус + время, см. {@link AppointmentStage})
+     * @param now         текущий момент - от него считается «Проведена»
+     * @param guest       часть ФИО или логина гостя
+     * @param treatmentId процедура
+     * @param date        день процедуры
+     * @return условие для {@code findAll}
      */
     public static Specification<Appointment> filter(Long ownerId, AppointmentStage stage, LocalDateTime now,
                                                     String guest, Long treatmentId, LocalDate date) {

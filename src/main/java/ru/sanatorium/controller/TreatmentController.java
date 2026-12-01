@@ -38,10 +38,16 @@ public class TreatmentController {
 
     private final TreatmentService treatmentService;
 
+    /** @param treatmentService процедуры */
     public TreatmentController(TreatmentService treatmentService) {
         this.treatmentService = treatmentService;
     }
 
+    /**
+     * Каталог процедур с фильтрами по названию, типу и цене.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping
     public String list(@RequestParam(required = false) String name,
                        @RequestParam(required = false) String type,
@@ -68,6 +74,11 @@ public class TreatmentController {
         return "treatments/list";
     }
 
+    /**
+     * Форма добавления процедуры (сотрудник).
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("form", new TreatmentForm());
@@ -75,6 +86,11 @@ public class TreatmentController {
         return "treatments/form";
     }
 
+    /**
+     * Сохранение новой процедуры.
+     *
+     * @return перенаправление на каталог или снова форма с ошибками
+     */
     @PostMapping
     public String create(@Valid @ModelAttribute("form") TreatmentForm form, BindingResult result,
                          Model model, RedirectAttributes ra) {
@@ -92,6 +108,11 @@ public class TreatmentController {
         }
     }
 
+    /**
+     * Форма изменения процедуры (сотрудник).
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, Model model) {
         model.addAttribute("form", TreatmentForm.from(treatmentService.getById(id)));
@@ -99,6 +120,11 @@ public class TreatmentController {
         return "treatments/form";
     }
 
+    /**
+     * Сохранение изменений процедуры.
+     *
+     * @return перенаправление на каталог или снова форма с ошибками
+     */
     @PostMapping("/{id}")
     public String update(@PathVariable Long id, @Valid @ModelAttribute("form") TreatmentForm form,
                          BindingResult result, Model model, RedirectAttributes ra) {
@@ -116,6 +142,11 @@ public class TreatmentController {
         }
     }
 
+    /**
+     * Удаление процедуры вместе с её отменёнными записями.
+     *
+     * @return перенаправление на каталог с сообщением
+     */
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
         String name = treatmentService.getById(id).getName();

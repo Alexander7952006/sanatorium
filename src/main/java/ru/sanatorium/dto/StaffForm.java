@@ -33,6 +33,7 @@ public class StaffForm {
     @Pattern(regexp = FieldRules.PHONE, message = FieldRules.PHONE_MESSAGE)
     private String phone;
 
+    /** По умолчанию в форме выбран «Сотрудник». */
     @NotNull(message = "Выберите роль")
     private Role role = Role.STAFF;
 

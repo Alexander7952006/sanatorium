@@ -8,10 +8,12 @@ import ru.sanatorium.entity.AppointmentStatus;
 import java.time.LocalDateTime;
 
 /**
- * Данные формы записи на процедуру. userId и status заполняет только сотрудник.
+ * Данные формы записи на процедуру. Гостя ({@code userId}) и статус ({@code status}) выбирает только сотрудник,
+ * отдыхающий записывается на себя.
  */
 public class AppointmentForm {
 
+    /** Гость, которого записывает сотрудник. */
     private Long userId;
 
     @NotNull(message = "Выберите процедуру")
@@ -22,8 +24,13 @@ public class AppointmentForm {
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime dateTime;
 
+    /** Статус - только в форме «Изменить» у сотрудника. */
     private AppointmentStatus status;
 
+    /**
+     * @param a запись из базы
+     * @return форма, заполненная данными записи (для страницы «Изменить»)
+     */
     public static AppointmentForm from(Appointment a) {
         AppointmentForm f = new AppointmentForm();
         f.setUserId(a.getUser().getId());

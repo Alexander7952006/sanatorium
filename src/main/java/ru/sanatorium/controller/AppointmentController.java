@@ -50,6 +50,11 @@ public class AppointmentController {
     private final TreatmentService treatmentService;
     private final UserService userService;
 
+    /**
+     * @param appointmentService записи на процедуры
+     * @param treatmentService   процедуры (для выпадающих списков)
+     * @param userService        пользователи (текущий пользователь и список гостей)
+     */
     public AppointmentController(AppointmentService appointmentService, TreatmentService treatmentService,
                                  UserService userService) {
         this.appointmentService = appointmentService;
@@ -69,6 +74,11 @@ public class AppointmentController {
         return AppointmentStage.values();
     }
 
+    /**
+     * Список записей с фильтрами: у отдыхающего - только свои, у сотрудника - все.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping
     public String list(@RequestParam(required = false) AppointmentStage status,
                        @RequestParam(required = false) String guest,
@@ -92,6 +102,11 @@ public class AppointmentController {
         return "appointments/list";
     }
 
+    /**
+     * Форма новой записи; процедуру можно передать из каталога процедур.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping("/new")
     public String createForm(@RequestParam(required = false) Long treatmentId, Authentication auth, Model model) {
         AppointmentForm form = new AppointmentForm();
@@ -101,6 +116,11 @@ public class AppointmentController {
         return "appointments/form";
     }
 
+    /**
+     * Оформление записи; при ошибке форма показывается снова с сообщением.
+     *
+     * @return перенаправление на список или снова форма с ошибками
+     */
     @PostMapping
     public String create(@Valid @ModelAttribute("form") AppointmentForm form, BindingResult result,
                          Authentication auth, Model model, RedirectAttributes ra) {
@@ -124,6 +144,11 @@ public class AppointmentController {
         }
     }
 
+    /**
+     * Форма изменения записи (сотрудник). Прошедшую запись изменить нельзя - возврат к списку.
+     *
+     * @return имя шаблона формы или перенаправление на список
+     */
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, Authentication auth, Model model, RedirectAttributes ra) {
         Appointment appointment = appointmentService.getById(id);
@@ -136,6 +161,11 @@ public class AppointmentController {
         return "appointments/form";
     }
 
+    /**
+     * Сохранение изменений записи; при ошибке форма показывается снова.
+     *
+     * @return перенаправление на список или снова форма с ошибками
+     */
     @PostMapping("/{id}")
     public String update(@PathVariable Long id, @Valid @ModelAttribute("form") AppointmentForm form,
                          BindingResult result, Authentication auth, Model model, RedirectAttributes ra) {
@@ -154,7 +184,11 @@ public class AppointmentController {
         }
     }
 
-    /** Возврат в «Проведена» прошедшей записи, отменённой по ошибке. */
+    /**
+     * Возврат в «Проведена» прошедшей записи, отменённой по ошибке.
+     *
+     * @return перенаправление на список с сообщением
+     */
     @PostMapping("/{id}/done")
     public String markDone(@PathVariable Long id, RedirectAttributes ra) {
         try {
@@ -166,6 +200,11 @@ public class AppointmentController {
         return "redirect:/appointments";
     }
 
+    /**
+     * Отмена записи: гость - своей и до начала, сотрудник - любой не отменённой.
+     *
+     * @return перенаправление на список с сообщением
+     */
     @PostMapping("/{id}/cancel")
     public String cancel(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
         appointmentService.cancel(id, currentUser(auth), SecurityUtils.isStaff(auth));
@@ -173,6 +212,11 @@ public class AppointmentController {
         return "redirect:/appointments";
     }
 
+    /**
+     * Удаление записи (сотрудник).
+     *
+     * @return перенаправление на список с сообщением
+     */
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
         appointmentService.delete(id);
@@ -180,6 +224,7 @@ public class AppointmentController {
         return "redirect:/appointments";
     }
 
+    /** Данные для формы записи: процедуры, предел даты, у сотрудника - список гостей. */
     private void fillFormModel(Model model, Authentication auth, Long appointmentId) {
         model.addAttribute("appointmentId", appointmentId);
         model.addAttribute("treatments", treatmentService.listAll());

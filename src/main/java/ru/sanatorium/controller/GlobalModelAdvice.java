@@ -12,13 +12,18 @@ import java.beans.PropertyEditorSupport;
 import java.math.BigDecimal;
 
 /**
- * Атрибуты, доступные во всех шаблонах: isStaff (сотрудник или администратор) и isAdmin.
+ * Атрибуты, доступные во всех шаблонах: {@code isStaff} (сотрудник или администратор) и {@code isAdmin}.
  * Здесь же общая настройка привязки полей форм: цены принимаются только в обычной записи числа,
  * из текстовых значений удаляется символ NUL.
  */
 @ControllerAdvice
 public class GlobalModelAdvice {
 
+    /**
+     * Общая настройка привязки полей форм ко всем контроллерам.
+     *
+     * @param binder привязка данных запроса к объектам
+     */
     @InitBinder
     public void initBinder(WebDataBinder binder) {
         binder.registerCustomEditor(BigDecimal.class, new PlainDecimalEditor());
@@ -31,11 +36,19 @@ public class GlobalModelAdvice {
         });
     }
 
+    /**
+     * @param auth текущий пользователь
+     * @return true для сотрудника и администратора - шаблоны показывают кнопки персонала
+     */
     @ModelAttribute("isStaff")
     public boolean isStaff(Authentication auth) {
         return SecurityUtils.isStaff(auth);
     }
 
+    /**
+     * @param auth текущий пользователь
+     * @return true для администратора - шаблоны показывают разделы «Пользователи» и «Статистика»
+     */
     @ModelAttribute("isAdmin")
     public boolean isAdmin(Authentication auth) {
         return SecurityUtils.isAdmin(auth);

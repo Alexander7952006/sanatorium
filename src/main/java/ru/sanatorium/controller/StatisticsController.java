@@ -13,10 +13,16 @@ public class StatisticsController {
 
     private final StatisticsService statisticsService;
 
+    /** @param statisticsService расчёт показателей */
     public StatisticsController(StatisticsService statisticsService) {
         this.statisticsService = statisticsService;
     }
 
+    /**
+     * Показатели и графики.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping("/stats")
     public String stats(Model model) {
         model.addAttribute("stats", statisticsService.collect());

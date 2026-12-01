@@ -16,6 +16,13 @@ public final class UserSpecifications {
     private UserSpecifications() {
     }
 
+    /**
+     * Условия поиска пользователей.
+     *
+     * @param role роль (null - все роли)
+     * @param q    часть ФИО, логина или телефона (пусто - без ограничения)
+     * @return условие для {@code findAll}
+     */
     public static Specification<User> filter(Role role, String q) {
         return (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();

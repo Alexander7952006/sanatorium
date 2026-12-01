@@ -8,7 +8,8 @@ import ru.sanatorium.entity.BookingStatus;
 import java.time.LocalDate;
 
 /**
- * Данные формы брони. userId и status заполняет только сотрудник.
+ * Данные формы брони. Гостя ({@code userId}) и статус ({@code status}) выбирает только сотрудник,
+ * отдыхающий бронирует на себя.
  */
 public class BookingForm {
 
@@ -26,8 +27,13 @@ public class BookingForm {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate checkOut;
 
+    /** Статус - только в форме «Изменить» у сотрудника. */
     private BookingStatus status;
 
+    /**
+     * @param b бронь из базы
+     * @return форма, заполненная данными брони (для страницы «Изменить»)
+     */
     public static BookingForm from(Booking b) {
         BookingForm f = new BookingForm();
         f.setUserId(b.getUser().getId());

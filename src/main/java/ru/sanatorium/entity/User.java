@@ -28,6 +28,7 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Логин - уникален с учётом регистра (admin и Admin - разные логины). */
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
@@ -45,6 +46,7 @@ public class User {
     @Column(nullable = false, length = 10)
     private Role role;
 
+    /** Дата регистрации. */
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -59,6 +61,13 @@ public class User {
     public User() {
     }
 
+    /**
+     * @param username     логин
+     * @param passwordHash BCrypt-хеш пароля
+     * @param fullName     ФИО
+     * @param phone        телефон (может быть пустым)
+     * @param role         роль
+     */
     public User(String username, String passwordHash, String fullName, String phone, Role role) {
         this.username = username;
         this.passwordHash = passwordHash;
@@ -67,6 +76,7 @@ public class User {
         this.role = role;
     }
 
+    /** Дата регистрации по умолчанию - момент сохранения. */
     @PrePersist
     void onCreate() {
         if (createdAt == null) {

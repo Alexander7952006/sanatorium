@@ -22,7 +22,7 @@ import ru.sanatorium.service.UserService;
 import java.util.Map;
 
 /**
- * Управление пользователями: смена роли и удаление. Раздел доступен только администратору
+ * Управление пользователями: добавление сотрудников, смена роли и удаление. Раздел доступен только администратору
  * (ограничение задано в SecurityConfig по адресу /admin/**).
  */
 @Controller
@@ -38,15 +38,22 @@ public class AdminUserController {
 
     private final UserService userService;
 
+    /** @param userService работа с пользователями */
     public AdminUserController(UserService userService) {
         this.userService = userService;
     }
 
+    /** @return все роли - для фильтра в списке пользователей */
     @ModelAttribute("roles")
     public Role[] roles() {
         return Role.values();
     }
 
+    /**
+     * Список пользователей с поиском по роли, ФИО, логину и телефону.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping
     public String list(@RequestParam(required = false) Role role,
                        @RequestParam(required = false) String q,
@@ -61,18 +68,28 @@ public class AdminUserController {
         return "admin/users";
     }
 
-    /** Роли персонала - для выбора в форме «Добавить сотрудника» и в списке пользователей. */
+    /** @return роли персонала - для выбора в форме «Добавить сотрудника» и в списке пользователей */
     @ModelAttribute("staffRoles")
     public Role[] staffRoles() {
         return new Role[]{Role.STAFF, Role.ADMIN};
     }
 
+    /**
+     * Форма «Добавить сотрудника».
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("form", new StaffForm());
         return "admin/user-form";
     }
 
+    /**
+     * Сохранение нового сотрудника или администратора; при ошибке форма показывается снова.
+     *
+     * @return перенаправление на список или снова форма с ошибками
+     */
     @PostMapping
     public String create(@Valid @ModelAttribute("form") StaffForm form, BindingResult result, RedirectAttributes ra) {
         if (form.getPassword() != null && !form.getPassword().equals(form.getConfirmPassword())
@@ -93,6 +110,11 @@ public class AdminUserController {
         }
     }
 
+    /**
+     * Смена роли внутри персонала (сотрудник - администратор).
+     *
+     * @return перенаправление на список с сообщением
+     */
     @PostMapping("/{id}/role")
     public String changeRole(@PathVariable Long id, @RequestParam Role role, Authentication auth,
                              RedirectAttributes ra) {
@@ -102,6 +124,11 @@ public class AdminUserController {
         return "redirect:/admin/users";
     }
 
+    /**
+     * Удаление пользователя вместе с его бронями и записями.
+     *
+     * @return перенаправление на список с сообщением
+     */
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
         userService.delete(id, auth.getName());

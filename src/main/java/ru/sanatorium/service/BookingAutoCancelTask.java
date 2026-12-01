@@ -9,8 +9,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Автоотмена неподтверждённых броней ({@link BookingService#cancelExpiredNew()}).
- * Запускается при старте приложения (после заполнения демо-данных - событие ApplicationReadyEvent
- * приходит, когда все CommandLineRunner уже отработали) и каждый день в 00:05.
+ * Запускается при старте приложения (после заполнения демо-данных - событие {@code ApplicationReadyEvent}
+ * приходит, когда все {@code CommandLineRunner} уже отработали) и каждый день в 00:05.
  */
 @Component
 public class BookingAutoCancelTask {
@@ -19,6 +19,7 @@ public class BookingAutoCancelTask {
 
     private final BookingService bookingService;
 
+    /** @param bookingService выполняет саму отмену */
     public BookingAutoCancelTask(BookingService bookingService) {
         this.bookingService = bookingService;
     }
@@ -35,6 +36,7 @@ public class BookingAutoCancelTask {
         run();
     }
 
+    /** Отмена и запись в лог, сколько броней отменено. */
     private void run() {
         int cancelled = bookingService.cancelExpiredNew();
         log.info("Автоотмена неподтверждённых броней с прошедшей датой заезда: отменено {}", cancelled);

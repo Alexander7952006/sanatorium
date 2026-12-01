@@ -9,6 +9,7 @@ public enum AppointmentStatus {
     CANCELLED("Отменена", "secondary");
 
     private final String title;
+    /** CSS-класс цвета бейджа Bootstrap. */
     private final String badge;
 
     AppointmentStatus(String title, String badge) {

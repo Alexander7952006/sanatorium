@@ -47,16 +47,19 @@ public class Appointment {
     @Column(name = "duration_minutes", nullable = false)
     private Integer durationMinutes;
 
+    /** Хранимый статус: «Запланирована» или «Отменена». «Проведена» считается по времени - {@link #stageAt}. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private AppointmentStatus status;
 
+    /** Когда оформлена запись - нужно для статистики времени ожидания процедуры. */
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
     public Appointment() {
     }
 
+    /** Значения по умолчанию перед первым сохранением. */
     @PrePersist
     void onCreate() {
         if (createdAt == null) {
@@ -67,12 +70,17 @@ public class Appointment {
         }
     }
 
-    /** Состояние записи для показа: «Запланирована», «Проведена» или «Отменена» (см. {@link AppointmentStage}). */
+    /**
+     * Состояние записи для показа: «Запланирована», «Проведена» или «Отменена».
+     *
+     * @param now текущий момент
+     * @return состояние на этот момент (см. {@link AppointmentStage})
+     */
     public AppointmentStage stageAt(LocalDateTime now) {
         return AppointmentStage.of(status, dateTime, now);
     }
 
-    /** Время окончания процедуры: начало + длительность, сохранённая в записи. */
+    /** @return время окончания процедуры: начало + длительность, сохранённая в записи */
     public LocalDateTime getEndTime() {
         if (dateTime == null || durationMinutes == null) {
             return dateTime;

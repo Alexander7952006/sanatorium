@@ -21,14 +21,19 @@ import java.nio.charset.StandardCharsets;
 @Constraint(validatedBy = MaxUtf8Bytes.Validator.class)
 public @interface MaxUtf8Bytes {
 
+    /** @return сколько байт UTF-8 допускается */
     int value();
 
+    /** @return сообщение при нарушении */
     String message() default "Слишком длинное значение";
 
+    /** @return группы проверки (стандартный параметр Bean Validation) */
     Class<?>[] groups() default {};
 
+    /** @return дополнительные данные (стандартный параметр Bean Validation) */
     Class<? extends Payload>[] payload() default {};
 
+    /** Проверка: длина строки в байтах UTF-8 не больше заданной. */
     class Validator implements ConstraintValidator<MaxUtf8Bytes, String> {
 
         private int max;

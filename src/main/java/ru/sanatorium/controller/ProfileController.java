@@ -23,10 +23,16 @@ public class ProfileController {
 
     private final UserService userService;
 
+    /** @param userService изменение профиля */
     public ProfileController(UserService userService) {
         this.userService = userService;
     }
 
+    /**
+     * Страница профиля с формой изменения.
+     *
+     * @return имя шаблона страницы
+     */
     @GetMapping
     public String view(Authentication auth, Model model) {
         model.addAttribute("user", userService.getByUsername(auth.getName()));
@@ -34,6 +40,11 @@ public class ProfileController {
         return "profile";
     }
 
+    /**
+     * Сохранение ФИО, телефона и (если указан) нового пароля.
+     *
+     * @return перенаправление на профиль или снова форма с ошибками
+     */
     @PostMapping
     public String update(@Valid @ModelAttribute("form") ProfileForm form, BindingResult result,
                          Authentication auth, Model model, RedirectAttributes ra) {

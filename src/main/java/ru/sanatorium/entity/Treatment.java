@@ -23,6 +23,7 @@ public class Treatment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Название, уникально в каталоге. */
     @Column(nullable = false, unique = true, length = 100)
     private String name;
 
@@ -30,13 +31,14 @@ public class Treatment {
     @Column(nullable = false, length = 50)
     private String type;
 
-    /** Длительность в минутах. */
+    /** Длительность в минутах. Для новых записей берётся отсюда, у оформленных записей хранится своя. */
     @Column(name = "duration_minutes", nullable = false)
     private Integer durationMinutes;
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 
+    /** Противопоказания - показываются в каталоге процедур. */
     @Column(length = 1000)
     private String contraindications;
 
@@ -47,6 +49,13 @@ public class Treatment {
     public Treatment() {
     }
 
+    /**
+     * @param name              название
+     * @param type              тип процедуры
+     * @param durationMinutes   длительность в минутах
+     * @param price             цена
+     * @param contraindications противопоказания (может быть пустым)
+     */
     public Treatment(String name, String type, Integer durationMinutes, BigDecimal price, String contraindications) {
         this.name = name;
         this.type = type;

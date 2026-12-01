@@ -39,16 +39,20 @@ public class Booking {
     @JoinColumn(name = "room_id", nullable = false)
     private Room room;
 
+    /** Дата заезда - первая ночь проживания. */
     @Column(name = "check_in", nullable = false)
     private LocalDate checkIn;
 
+    /** Дата выезда - в эту ночь гость уже не живёт, номер можно бронировать с этого дня. */
     @Column(name = "check_out", nullable = false)
     private LocalDate checkOut;
 
+    /** Хранимый статус: «Новая», «Подтверждена» или «Отменена». «Проживает» и «Завершена» - {@link #stageOn}. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private BookingStatus status;
 
+    /** Когда оформлена бронь. */
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -66,6 +70,7 @@ public class Booking {
     public Booking() {
     }
 
+    /** Значения по умолчанию перед первым сохранением. */
     @PrePersist
     void onCreate() {
         if (createdAt == null) {
@@ -76,12 +81,17 @@ public class Booking {
         }
     }
 
-    /** Состояние брони для показа: «Проживает», «Завершена» и т.д. (см. {@link BookingStage}). */
+    /**
+     * Состояние брони для показа: «Подтверждена», «Проживает», «Завершена» и т.д.
+     *
+     * @param today сегодняшний день
+     * @return состояние на этот день (см. {@link BookingStage})
+     */
     public BookingStage stageOn(LocalDate today) {
         return BookingStage.of(status, checkIn, checkOut, today);
     }
 
-    /** Количество ночей проживания. */
+    /** @return количество ночей проживания (разница между выездом и заездом) */
     public long getNights() {
         if (checkIn == null || checkOut == null) {
             return 0;
@@ -89,7 +99,7 @@ public class Booking {
         return ChronoUnit.DAYS.between(checkIn, checkOut);
     }
 
-    /** Полная стоимость проживания: цена за сутки на момент брони × число ночей. */
+    /** @return полная стоимость проживания: цена за сутки на момент брони × число ночей */
     public BigDecimal getTotalPrice() {
         if (pricePerNight == null) {
             return BigDecimal.ZERO;

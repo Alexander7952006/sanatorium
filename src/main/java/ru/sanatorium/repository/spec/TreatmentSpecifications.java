@@ -16,6 +16,14 @@ public final class TreatmentSpecifications {
     private TreatmentSpecifications() {
     }
 
+    /**
+     * Условия поиска процедур. Незаполненный параметр (null или пустая строка) не ограничивает поиск.
+     *
+     * @param name     часть названия
+     * @param type     тип процедуры (точное совпадение - выбирается из списка)
+     * @param maxPrice цена не выше
+     * @return условие для {@code findAll}
+     */
     public static Specification<Treatment> filter(String name, String type, BigDecimal maxPrice) {
         return (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();

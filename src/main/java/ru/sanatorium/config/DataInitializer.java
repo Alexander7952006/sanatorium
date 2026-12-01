@@ -38,9 +38,12 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Заполняет пустую базу демонстрационными данными при первом запуске.
- * Учётные записи: admin/admin123, staff/staff123, guest/guest123.
- * Отключается свойством app.demo-data=false.
+ * Заполняет пустую базу демонстрационными данными при первом запуске: пользователи, номера, процедуры,
+ * брони и записи на процедуры. Данные строятся от текущей даты, поэтому в любой день есть текущие,
+ * прошлые и будущие брони. Случайные числа - с постоянным начальным значением (42), так что набор
+ * получается одинаковым по составу.
+ * Учётные записи: admin/admin123, staff/staff123, guest/guest123 (остальные гости - тоже guest123).
+ * Отключается свойством {@code app.demo-data=false}.
  */
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -58,6 +61,16 @@ public class DataInitializer implements CommandLineRunner {
     private final Clock clock;
     private final boolean enabled;
 
+    /**
+     * @param userRepository        пользователи
+     * @param roomRepository        номера
+     * @param treatmentRepository   процедуры
+     * @param bookingRepository     брони
+     * @param appointmentRepository записи на процедуры
+     * @param passwordEncoder       шифрование паролей демо-пользователей
+     * @param clock                 текущее время (в тестах подменяется)
+     * @param enabled               заполнять ли базу ({@code app.demo-data}, по умолчанию true)
+     */
     public DataInitializer(UserRepository userRepository, RoomRepository roomRepository,
                            TreatmentRepository treatmentRepository, BookingRepository bookingRepository,
                            AppointmentRepository appointmentRepository, PasswordEncoder passwordEncoder,
@@ -72,6 +85,12 @@ public class DataInitializer implements CommandLineRunner {
         this.enabled = enabled;
     }
 
+    /**
+     * Создаёт демо-данные, если база пустая (нет ни одного пользователя). Всё создаётся в одной транзакции:
+     * при ошибке база остаётся пустой.
+     *
+     * @param args аргументы командной строки (не используются)
+     */
     @Override
     @Transactional
     public void run(String... args) {
@@ -93,8 +112,8 @@ public class DataInitializer implements CommandLineRunner {
                 "Петрова Анна Игоревна", "+7 (900) 100-00-03", Role.STAFF));
 
         // ---------- Отдыхающие (20) ----------
-        // ФИО собираются из списков фамилий, имён и отчеств (мужские и женские формы).
-        // 20 гостей: демо-гость guest и 19 гостей из списка фамилий. У гостя получается 2-5 броней.
+        // Демо-гость guest и 19 гостей из списка фамилий. ФИО собираются из списков фамилий, имён и отчеств
+        // (мужские и женские формы), логин - фамилия латиницей.
         String[][] surnames = {
                 {"Кузнецов", "kuznetsov"}, {"Соколов", "sokolov"}, {"Попов", "popov"}, {"Лебедев", "lebedev"},
                 {"Козлов", "kozlov"}, {"Новиков", "novikov"}, {"Морозов", "morozov"}, {"Волков", "volkov"},
@@ -329,7 +348,7 @@ public class DataInitializer implements CommandLineRunner {
                         start.minusDays(1L + rnd.nextInt(10)).minusHours(rnd.nextInt(5)), b, now);
                 AppointmentStatus status;
                 if (start.isBefore(now)) {
-                    // Прошедшая не отменённая запись считается проведённой (гость не пришёл - запись отменена)
+                    // Прошедшая не отменённая запись показывается как «Проведена», отменённая - гость не пришёл
                     status = rnd.nextInt(100) < 85 ? AppointmentStatus.SCHEDULED : AppointmentStatus.CANCELLED;
                 } else {
                     status = rnd.nextInt(100) < 90 ? AppointmentStatus.SCHEDULED : AppointmentStatus.CANCELLED;
@@ -343,7 +362,10 @@ public class DataInitializer implements CommandLineRunner {
                 userRepository.count(), rooms.size(), treatments.size(), bookings.size(), appointments.size());
     }
 
-    /** Сохраняет демо-гостя; регистрация - раньше самой ранней брони (брони оформлены не раньше чем за ~250 дней). */
+    /**
+     * Сохраняет демо-гостя со случайным телефоном. Дата регистрации - 260-320 дней назад, то есть раньше
+     * самой ранней брони (брони оформлены не раньше чем за ~250 дней).
+     */
     private User saveGuest(String username, String fullName, String passwordHash, LocalDateTime now, Random rnd) {
         String phone = String.format("+7 (9%02d) %03d-%02d-%02d",
                 10 + rnd.nextInt(80), rnd.nextInt(1000), rnd.nextInt(100), rnd.nextInt(100));

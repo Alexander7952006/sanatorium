@@ -5,6 +5,7 @@ package ru.sanatorium.exception;
  */
 public class NotFoundException extends RuntimeException {
 
+    /** @param message текст для пользователя, например «Бронь №5 не найдена» */
     public NotFoundException(String message) {
         super(message);
     }

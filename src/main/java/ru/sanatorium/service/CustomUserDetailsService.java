@@ -21,10 +21,16 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
 
+    /** @param userRepository откуда загружается пользователь */
     public CustomUserDetailsService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
+    /**
+     * @param username логин из формы входа (с учётом регистра)
+     * @return данные для проверки пароля и роли
+     * @throws UsernameNotFoundException если такого логина нет
+     */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepository.findByUsername(username)
